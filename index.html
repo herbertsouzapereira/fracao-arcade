@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fração Arcade</title>
+<meta name="claude:search" content="Jogo educativo de frações em estilo fliperama, em português, com 13 mundos que vão do que é uma fração até números mistos, decimais, porcentagem e um chefão final. Cada mundo traz uma aula ilustrada e um minijogo com pizzas, barras, reta numérica e problemas, com pontos, combos, vidas, estrelas, medalhas e troféus. Inclui um modo Rush de 60 segundos com placar para a família competir.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fliperama animado, elogio farto, explicações curtas e claras para crianças (e pais competitivos)
+   IDEA: um gabinete de arcade com 13 cartuchos; cada mundo é um jogo diferente com cenário próprio
+   PICTURE: pizzas, barras de chocolate, reta com sapo, grade de área e um chefão em pixel art, tudo em SVG
+   COLOUR and TYPE: noite roxa profunda #150a36, cada mundo traz sua cor neon; Press Start 2P nos placares, Baloo 2 no texto
+   LAYOUT: HUD no topo, cartão do jogo central, botões grandes; mapa de mundos em grade que empilha no celular */
+:root{color-scheme:dark;--bg:#150a36;--bg2:#1f1152;--pan:#241760;--pan2:#2e1f78;--ink:#f6f2ff;--mut:#bfb3ea;--line:#3c2b8f;--w:#ff8a3d;--ok:#3ddc84;--bad:#ff4d6d;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:auto 0 0 0;height:38vh;z-index:-1;background:linear-gradient(transparent,#2a0f5e 70%),repeating-linear-gradient(90deg,#ff3fa433 0 2px,transparent 2px 60px),repeating-linear-gradient(0deg,#ff3fa433 0 2px,transparent 2px 40px);transform:perspective(300px) rotateX(55deg);transform-origin:bottom}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 3px,#0000001a 3px 4px);z-index:50}
+h1,h2,h3,.px{font-family:"Press Start 2P",monospace;font-weight:400;line-height:1.25}
+h1{font-size:clamp(22px,5vw,40px);margin:0;text-wrap:balance}
+h2{font-size:clamp(16px,3.2vw,22px);margin:0 0 12px;text-wrap:balance}
+h3{font-size:13px;margin:0 0 8px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px) 60px}
+.scr{display:none}.scr.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border:0;border-radius:12px;background:var(--w);color:#160a33;font-weight:800;font-size:17px;box-shadow:0 5px 0 #0007,inset 0 -4px 0 #0003;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0007}
+.btn.ghost{background:var(--pan2);color:var(--ink)}
+.btn.gold{background:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.mut{color:var(--mut)}
+/* marquee */
+.marq{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;background:linear-gradient(135deg,#2d136e,#4a1170 60%,#6d1458);border:4px solid #ff3fa4;border-radius:22px;padding:22px;box-shadow:0 0 0 4px #150a36,0 0 40px #ff3fa455}
+.logo{color:var(--gold);text-shadow:4px 4px 0 #ff3fa4,8px 8px 0 #0006}
+.logo small{display:block;font-size:13px;color:#7ff0ff;text-shadow:none;margin-top:12px}
+.hero{display:flex;justify-content:center}.hero svg{width:min(100%,300px);height:auto;filter:drop-shadow(0 12px 0 #0005)}
+.pcard{background:#0005;border-radius:16px;padding:14px;margin-top:14px}
+.pcard input{width:100%;max-width:260px;min-height:44px;font:inherit;font-size:16px;border-radius:10px;border:2px solid var(--line);background:#120838;color:var(--ink);padding:6px 12px}
+.xp{height:16px;background:#0006;border-radius:9px;overflow:hidden;margin:6px 0}.xp i{display:block;height:100%;background:linear-gradient(90deg,#7ff0ff,#ff3fa4);border-radius:9px;transition:width .6s}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.stats b{font-family:"Press Start 2P";font-size:13px;color:var(--gold)}
+/* map */
+.sec{margin-top:30px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.world{position:relative;text-align:left;border:0;border-radius:16px;padding:14px;min-height:150px;background:linear-gradient(160deg,color-mix(in srgb,var(--w) 32%,var(--pan)),var(--pan));box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--w) 70%,transparent),0 6px 0 #0007;display:flex;flex-direction:column;gap:4px;transition:transform .12s}
+.world:hover{transform:translateY(-3px)}
+.world .n{font-family:"Press Start 2P";font-size:13px;color:var(--w)}
+.world .sym{font-family:"Press Start 2P";font-size:20px;margin:6px 0;color:#fff;text-shadow:3px 3px 0 color-mix(in srgb,var(--w) 60%,#000)}
+.world .t{font-weight:800;line-height:1.15}.world .g{font-size:14px;color:var(--mut)}
+.world .st{margin-top:auto;display:flex;gap:2px}
+.world.lock{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+.world.lock::after{content:"BLOQUEADO";position:absolute;top:12px;right:10px;font:400 9px "Press Start 2P";background:#000a;padding:5px;border-radius:6px}
+.world.next{animation:glow 1.4s infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 0 0 3px var(--w),0 0 24px var(--w),0 6px 0 #0007}}
+.star{width:20px;height:20px}
+/* lesson */
+.lcards{display:grid;gap:14px;margin:16px 0}
+.lc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:16px;align-items:center;background:var(--pan);border-radius:18px;padding:18px;border-left:6px solid var(--w)}
+.lc h3{color:var(--w)}.lc p{margin:0}
+.lv{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.lv svg{max-width:100%;height:auto}
+.tipbox{background:#0004;border:2px dashed var(--w);border-radius:14px;padding:12px 16px}
+/* play */
+#play{--w:#ff8a3d}
+.hud{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:#0007;border:3px solid var(--w);border-radius:16px;padding:10px 14px;font-family:"Press Start 2P";font-size:13px}
+.hud .wn{color:var(--w)}
+.hearts{display:flex;gap:4px}.hearts svg{width:24px;height:22px}
+.prog{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}.prog i{flex:1;min-width:14px;height:8px;border-radius:4px;background:#ffffff22}.prog i.d{background:var(--ok)}.prog i.x{background:var(--bad)}.prog i.c{background:var(--w)}
+.tbar{height:10px;width:100%;flex-basis:100%;background:#0006;border-radius:5px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--w);transition:width .1s linear}
+.stage{position:relative;border-radius:22px;padding:clamp(14px,3vw,26px);margin-top:12px;overflow:hidden;background:var(--pan)}
+.stage::before{content:"";position:absolute;inset:0;opacity:.22;pointer-events:none}
+.stage>*{position:relative}
+.qp{font-size:clamp(19px,2.6vw,24px);font-weight:800;text-align:center;margin:0 0 12px;text-wrap:balance}
+#vis{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:40px;margin-bottom:14px}
+#vis svg{max-width:100%;height:auto}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.op{min-height:76px;border:0;border-radius:16px;background:#160b3f;box-shadow:inset 0 0 0 3px var(--w),0 6px 0 #0008;font-size:26px;font-weight:800;padding:8px;transition:transform .08s}
+.op:hover{background:#21125a}.op:active{transform:translateY(4px)}
+.op.good{background:var(--ok);color:#06200f;box-shadow:0 0 0 3px #fff,0 0 24px var(--ok)}
+.op.bad{background:var(--bad);animation:shake .4s}
+.op .tx{font-size:18px;line-height:1.2}.op .sign{font-family:"Press Start 2P";font-size:26px}
+.op.go{background:var(--w);color:#160a33}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .12em;font-weight:800}
+.fr>span:first-child{border-bottom:.12em solid currentColor;padding:0 .2em .05em}.fr>span:last-child{padding-top:.05em}
+.fr .q{color:var(--gold)}
+.mx{display:inline-flex;align-items:center;gap:.08em}.wh{font-weight:800}
+.qp .fr,.tipbox .fr,.fb .fr,.lc .fr{font-size:.95em}
+.duel{display:flex;align-items:center;gap:18px;font-size:44px;width:100%;justify-content:center}.vs{font-family:"Press Start 2P";font-size:20px;color:var(--w)}
+.bars2{display:grid;gap:8px;justify-items:center}
+.eqn{font-size:38px;width:100%;text-align:center;font-weight:800}
+.reps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.fb{display:none;margin-top:16px;border-radius:16px;padding:14px 16px;background:#0006;border:3px solid var(--ok)}
+.fb.on{display:block;animation:in .25s}
+.fb.bad{border-color:var(--bad)}.fb.info{border-color:var(--gold)}
+.fb .big{font-family:"Press Start 2P";font-size:15px;margin-bottom:8px;color:var(--ok)}
+.fb.bad .big{color:var(--bad)}.fb.info .big{color:var(--gold)}
+.exv{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.dots{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.grp{display:grid;grid-template-columns:repeat(3,18px);gap:5px;padding:8px;border:2px dashed #ffffff44;border-radius:12px}
+.grp i{width:18px;height:18px;border-radius:50%;background:#ffffff55}.grp.on{border-color:var(--w);background:#ffffff10}.grp.on i{background:var(--w)}
+.pop{position:absolute;right:18px;top:10px;font-family:"Press Start 2P";font-size:18px;color:var(--gold);animation:up 1s forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.tools{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+/* svg parts */
+.pie .crust{fill:#d9822b}.sl path{fill:#3b2a6b;stroke:#150a36;stroke-width:3}.sl.on path{fill:#ffc93c}.pep{fill:#e5383b;opacity:0;pointer-events:none}.sl.on .pep{opacity:1}
+.seg{fill:#3b2a6b;stroke:#150a36;stroke-width:3}.seg.on{fill:var(--w)}
+.choc .seg.on{fill:#8b4a2b}.choc .seg{stroke:#2a140b}
+.inter .sl,.inter .seg{cursor:pointer}.inter .sl:hover path,.inter .seg:hover{filter:brightness(1.3)}
+.ax{stroke:#fff;stroke-width:4;stroke-linecap:round}.tk{stroke:#fff;stroke-width:3}.tk.big{stroke-width:5}
+.lb{fill:#fff;font:700 22px "Baloo 2",sans-serif;text-anchor:middle}.lb.s{font-size:16px;fill:var(--mut)}
+.hit{fill:#fff;fill-opacity:0;cursor:pointer}.hit:hover{fill-opacity:.25}.hit.good{fill:var(--ok);fill-opacity:.8}.hit.bad{fill:var(--bad);fill-opacity:.8}
+#frog{transition:transform .45s cubic-bezier(.3,1.6,.6,1)}
+.cell{stroke:#150a36;stroke-width:2;fill:#3b2a6b}.cell.ra{fill:#4ea8ff}.cell.cb{fill:#ffd23f}.cell.both{fill:#3ddc84}
+/* scenes per world */
+.sc0::before{background:repeating-conic-gradient(#e5383b 0 25%,#fff 0 50%) 0 0/48px 48px}
+.sc1::before{background:radial-gradient(120% 60% at 50% 120%,#3ddc84 60%,transparent 61%),radial-gradient(circle at 85% 15%,#ffd23f 30px,transparent 32px)}
+.sc2::before{background:repeating-linear-gradient(45deg,#ff6fd8 0 14px,transparent 14px 40px),repeating-linear-gradient(-45deg,#ff6fd8 0 14px,transparent 14px 40px)}
+.sc3::before{background:radial-gradient(circle at 50% 0,#ff4d6d,transparent 60%),repeating-linear-gradient(90deg,#000 0 30px,transparent 30px 60px)}
+.sc4::before{background:linear-gradient(#22e6ff 2px,transparent 2px) 0 0/30px 30px,linear-gradient(90deg,#22e6ff 2px,transparent 2px) 0 0/30px 30px}
+.sc5::before{background:repeating-conic-gradient(#000 0 25%,#ffd23f 0 50%) 0 0/36px 36px}
+.sc6::before{background:radial-gradient(#fff 1.5px,transparent 2px) 0 0/26px 26px,radial-gradient(#b48cff 2px,transparent 3px) 13px 13px/26px 26px}
+.sc7::before{background:repeating-radial-gradient(circle at 20% 30%,#ff6a3d 0 6px,transparent 6px 22px)}
+.sc8::before{background:linear-gradient(115deg,transparent 40%,#5ab0ff 41% 47%,transparent 48%),linear-gradient(65deg,transparent 55%,#5ab0ff 56% 60%,transparent 61%)}
+.sc9::before{background:linear-gradient(#2ad4b4 4px,transparent 4px) 0 0/60px 30px,linear-gradient(90deg,#2ad4b4 4px,transparent 4px) 0 0/60px 60px}
+.sc10::before{background:radial-gradient(#b6ff3b 4px,transparent 5px) 0 0/34px 34px}
+.sc11::before{background:repeating-linear-gradient(90deg,#ffb020 0 40px,#fff 40px 80px) top/100% 46px no-repeat}
+.sc12::before{background:repeating-linear-gradient(45deg,#ff2bd6 0 20px,#000 20px 40px);opacity:.3}
+.boss{display:flex;align-items:center;gap:14px;margin-top:10px}.boss svg{width:70px;height:auto;image-rendering:pixelated}
+.hp{flex:1;height:18px;border:3px solid #fff;border-radius:6px;overflow:hidden;background:#0008}.hp i{display:block;height:100%;background:linear-gradient(90deg,#ff2bd6,#ff4d6d);transition:width .4s}
+.boss.hit svg{animation:shake .4s}
+/* result & trophies */
+.res{text-align:center;background:var(--pan);border-radius:24px;padding:clamp(20px,4vw,40px);border:4px solid var(--w)}
+.bigstars{display:flex;justify-content:center;gap:10px;margin:18px 0}.bigstars svg{width:clamp(56px,12vw,86px);height:auto;animation:pop .5s backwards}
+.bigstars svg:nth-child(2){animation-delay:.25s}.bigstars svg:nth-child(3){animation-delay:.5s}
+@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
+.score{font-family:"Press Start 2P";font-size:clamp(22px,5vw,34px);color:var(--gold)}
+.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.medal{background:var(--pan);border-radius:16px;padding:12px;text-align:center}.medal svg{width:64px;height:auto}.medal.off{opacity:.42;filter:grayscale(1)}
+.medal b{display:block;line-height:1.2}.medal span{font-size:14px;color:var(--mut)}
+.cups{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}.cup{text-align:center;background:var(--pan);border-radius:18px;padding:16px;flex:1 1 180px}.cup svg{width:96px;height:auto}.cup.off svg{filter:grayscale(1) brightness(.5)}
+.board{width:100%;border-collapse:collapse;font-size:16px}.board td,.board th{padding:8px;border-bottom:1px solid var(--line);text-align:left}.board td:last-child,.board th:last-child{text-align:right;font-family:"Press Start 2P";font-size:13px;color:var(--gold)}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-120px);background:var(--gold);color:#1a0b3a;font-weight:800;padding:12px 20px;border-radius:14px;box-shadow:0 6px 0 #0007;z-index:60;transition:transform .4s;max-width:92vw;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:55}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.foot{margin-top:40px;font-size:14px;color:var(--mut);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.foot button{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;color:var(--mut)}
+@media(max-width:700px){.marq{grid-template-columns:1fr}.hero{order:-1}.hero svg{width:200px}.lc{grid-template-columns:1fr}.duel{font-size:34px}.eqn{font-size:30px}.op{min-height:68px;font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="toast" id="toast" role="status"></div>
+<div class="wrap">
+
+<section class="scr on" id="home">
+  <div class="marq">
+    <div>
+      <h1 class="logo">FRAÇÃO<br>ARCADE<small>13 mundos · do 1/2 ao chefão final</small></h1>
+      <div class="pcard">
+        <label class="mut" for="pname">Nome do jogador</label><br>
+        <input id="pname" maxlength="14" placeholder="Digite seu nome" autocomplete="off">
+        <div style="margin-top:10px"><b id="rank" class="px" style="font-size:13px;color:#7ff0ff"></b></div>
+        <div class="xp"><i id="xpbar"></i></div>
+        <div class="stats"><span>XP <b id="sxp">0</b></span><span>Estrelas <b id="sst">0</b></span><span>Medalhas <b id="smd">0</b></span><span>Acertos <b id="sok">0</b></span></div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn gold" id="bCont">Jogar ▶</button>
+        <button class="btn ghost" id="bRush">Rush em família</button>
+        <button class="btn ghost" id="bTro">Troféus</button>
+      </div>
+    </div>
+    <div class="hero" id="hero"></div>
+  </div>
+  <div class="sec">
+    <h2>Mapa dos mundos</h2>
+    <p class="mut" style="margin-top:-4px">Ganhe pelo menos 1 estrela para abrir o próximo mundo. Cada mundo tem aula, jogo e estrelas.</p>
+    <div class="map" id="map"></div>
+  </div>
+  <div class="foot">
+    <button id="bMute">Som: ligado</button>
+    <button id="bFree">Liberar todos os mundos (modo adulto)</button>
+    <button id="bReset">Apagar progresso</button>
+    <span>O progresso fica salvo neste aparelho.</span>
+  </div>
+</section>
+
+<section class="scr" id="lesson">
+  <div class="top"><button class="btn ghost" data-home>◀ Mapa</button><span class="px mut" id="lN" style="font-size:13px"></span></div>
+  <h2 id="lT"></h2>
+  <p class="mut" id="lG" style="margin-top:-6px"></p>
+  <div class="lcards" id="lC"></div>
+  <div class="tipbox" id="lTip"></div>
+  <div class="row" style="margin-top:18px"><button class="btn" id="bPlay">Começar fase ▶</button></div>
+</section>
+
+<section class="scr" id="play">
+  <div class="hud">
+    <span class="wn" id="hW"></span>
+    <span class="hearts" id="hH"></span>
+    <span>PTS <span id="hS" style="color:var(--gold)">0</span></span>
+    <span id="hC">x1</span>
+    <div class="tbar" id="tbar" hidden><i id="tfill"></i></div>
+  </div>
+  <div class="boss" id="boss" hidden><span id="bossSpr"></span><div class="hp"><i id="hp"></i></div></div>
+  <div class="prog" id="prog"></div>
+  <div class="stage" id="stage">
+    <p class="qp" id="qp"></p>
+    <div id="vis"></div>
+    <div class="opts" id="opts"></div>
+    <div class="fb" id="fb"></div>
+  </div>
+  <div class="tools"><button class="btn ghost" id="bQuit">◀ Sair</button><button class="btn ghost" id="bHint">Dica (−50 pts)</button></div>
+</section>
+
+<section class="scr" id="result">
+  <div class="res" id="resBox"></div>
+</section>
+
+<section class="scr" id="tro">
+  <div class="top"><button class="btn ghost" data-home>◀ Mapa</button></div>
+  <h2>Sala de troféus</h2>
+  <div class="cups" id="cups"></div>
+  <h2 class="sec">Medalhas</h2>
+  <div class="medals" id="medals"></div>
+  <h2 class="sec">Placar do Rush</h2>
+  <div id="board1"></div>
+</section>
+
+<section class="scr" id="rushEnd">
+  <div class="res" style="--w:#ff3fa4">
+    <h2>Fim do Rush!</h2>
+    <div class="score" id="rS"></div>
+    <p id="rM"></p>
+    <form class="row" id="rForm" style="justify-content:center">
+      <input id="rName" maxlength="14" placeholder="Seu nome" style="min-height:48px;font:inherit;font-size:16px;border-radius:10px;border:2px solid var(--line);background:#120838;color:var(--ink);padding:6px 12px">
+      <button class="btn gold">Salvar no placar</button>
+    </form>
+    <div id="board2" style="margin-top:18px;text-align:left"></div>
+    <div class="row" style="justify-content:center;margin-top:18px"><button class="btn" id="bRush2">Próximo jogador ▶</button><button class="btn ghost" data-home>Mapa</button></div>
+  </div>
+</section>
+
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),lcm=(a,b)=>a/gcd(a,b)*b;
+const Sm=(n,d)=>{const k=gcd(n,d)||1;return[n/k,d/k]},K=(n,d)=>Sm(n,d).join('/');
+const F=(n,d)=>d===1?`<span class="wh">${n}</span>`:`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const M=(w,n,d)=>`<span class="mx"><span class="wh">${w}</span>${F(n,d)}</span>`;
+const FS=(n,d)=>{const[a,b]=Sm(n,d);return F(a,b)};
+const MX=(n,d)=>{const[a,b]=Sm(n,d);return a>b&&b>1?M(Math.floor(a/b),a%b,b):F(a,b)};
+const simp=(n,d)=>{const[a,b]=Sm(n,d);let s=(a!==n?' = '+F(a,b):'');if(a>b&&b>1)s+=' = '+M(Math.floor(a/b),a%b,b);return s};
+const fo=(n,d,raw)=>Number.isInteger(n)&&Number.isInteger(d)&&d>0&&n>=0?{k:raw?n+'/'+d:K(n,d),h:F(n,d)}:null;
+const fm=(n,d)=>fo(n,d)&&{k:K(n,d),h:MX(n,d)};
+const no=x=>({k:''+x,h:`<span class="wh">${x}</span>`});
+const tx=s=>({k:s,h:`<span class="tx">${s}</span>`});
+function mix(a,list,fill){const seen=new Set([a.k]),out=[a];for(const o of list){if(out.length===4)break;if(o&&!seen.has(o.k)){seen.add(o.k);out.push(o)}}
+  let g=0;while(out.length<4&&g++<80){const o=fill?fill():fo(rnd(1,9),rnd(2,12));if(o&&!seen.has(o.k)){seen.add(o.k);out.push(o)}}return shuf(out)}
+const NAMES=['Lia','Téo','Bia','Davi','Nina','Caio','Malu','Rafa'];
+
+/* ---------- desenhos ---------- */
+function pie(n,d,o={}){const s=o.s||200,r=s/2-10,c=s/2;let p='';
+  for(let i=0;i<d;i++){const a0=i/d*2*Math.PI-Math.PI/2,a1=(i+1)/d*2*Math.PI-Math.PI/2,am=(a0+a1)/2;
+    const P=(a,R)=>(c+R*Math.cos(a)).toFixed(1)+' '+(c+R*Math.sin(a)).toFixed(1);
+    const sh=d===1?`<path d="M${c-r} ${c}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0"/>`:`<path d="M${c} ${c}L${P(a0,r)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${P(a1,r)}Z"/>`;
+    const pr=d===1?0:r*.6,pc=P(am,pr).split(' ');
+    p+=`<g class="sl${i<n?' on':''}" data-i="${i}">${sh}<circle class="pep" cx="${pc[0]}" cy="${pc[1]}" r="${Math.max(4,r*(d>8?.07:.1)).toFixed(1)}"/></g>`}
+  return `<svg class="pie${o.inter?' inter':''}" viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" role="img" aria-label="pizza com ${d} fatias, ${n} pintadas"><circle class="crust" cx="${c}" cy="${c}" r="${r+7}"/>${p}</svg>`}
+function bar(n,d,o={}){const W=o.w||320,H=o.h||56,w=W/d;let p='';for(let i=0;i<d;i++)p+=`<rect class="seg${i<n?' on':''}" data-i="${i}" x="${(i*w+1.5).toFixed(1)}" y="1.5" width="${(w-3).toFixed(1)}" height="${H-3}" rx="5"/>`;
+  return `<svg class="bar${o.inter?' inter':''}${o.choc?' choc':''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="barra com ${d} partes, ${n} coloridas">${p}</svg>`}
+function line(o){const{d,max=1,mark=null,tap=false,labels=false}=o,W=640,H=150,x0=40,x1=600,y=78,T=d*max;let s=`<line class="ax" x1="${x0-14}" x2="${x1+14}" y1="${y}" y2="${y}"/>`;
+  const X=k=>x0+(x1-x0)*k/T;
+  for(let k=0;k<=T;k++){const x=X(k),big=k%d===0;s+=`<line class="tk${big?' big':''}" x1="${x}" x2="${x}" y1="${y-(big?20:11)}" y2="${y+(big?20:11)}"/>`;
+    if(big)s+=`<text class="lb" x="${x}" y="${y+50}">${k/d}</text>`;else if(labels)s+=`<text class="lb s" x="${x}" y="${y+46}">${k}/${d}</text>`;
+    if(tap)s+=`<circle class="hit" data-k="${k}" cx="${x}" cy="${y}" r="${Math.min(26,(x1-x0)/T/2).toFixed(1)}"/>`}
+  if(mark!==null){const x=X(mark);s+=`<line x1="${x}" x2="${x}" y1="${y-6}" y2="${y-56}" stroke="#fff" stroke-width="3"/><path d="M${x} ${y-56}h34l-10 10 10 10h-34z" fill="var(--w)"/><circle cx="${x}" cy="${y}" r="9" fill="var(--w)" stroke="#fff" stroke-width="3"/>`}
+  if(tap)s+=`<g id="frog" style="transform:translateX(${x0}px)"><ellipse cx="0" cy="${y-30}" rx="20" ry="15" fill="#3ddc84" stroke="#0b5" stroke-width="3"/><circle cx="-9" cy="${y-45}" r="7" fill="#fff" stroke="#0b5" stroke-width="3"/><circle cx="9" cy="${y-45}" r="7" fill="#fff" stroke="#0b5" stroke-width="3"/><circle cx="-8" cy="${y-45}" r="3"/><circle cx="10" cy="${y-45}" r="3"/><path d="M-8 ${y-26}q8 6 16 0" stroke="#063" stroke-width="3" fill="none"/></g>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="reta numérica de 0 a ${max}">${s}</svg>`}
+function area(n1,d1,n2,d2){const S=210,w=S/d2,h=S/d1;let s='';for(let i=0;i<d1;i++)for(let j=0;j<d2;j++){const c=i<n1&&j<n2?'both':i<n1?'ra':j<n2?'cb':'';s+=`<rect class="cell ${c}" x="${j*w+1}" y="${i*h+1}" width="${w-2}" height="${h-2}"/>`}
+  return `<svg viewBox="0 0 ${S+2} ${S+2}" width="${S}" height="${S}" role="img" aria-label="modelo de área">${s}</svg>`}
+const dots=(Q,d,n)=>`<div class="dots">${Array.from({length:d},(_,g)=>`<div class="grp${g<n?' on':''}">${'<i></i>'.repeat(Q/d)}</div>`).join('')}</div>`;
+const star=on=>`<svg class="star" viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.9 7.3.8-5.4 5 1.5 7.3L12 17.8l-6.6 3.7 1.5-7.3-5.4-5 7.3-.8z" fill="${on?'#ffd23f':'#ffffff22'}" stroke="${on?'#ff9f1c':'#ffffff33'}" stroke-width="1.5"/></svg>`;
+const heart=on=>`<svg viewBox="0 0 12 11"><path d="M1 1h3v1h1v1h2V2h1V1h3v1h1v4h-1v1h-1v1H9v1H8v1H7v1H5v-1H4V9H3V8H2V7H1V6H0V2h1z" fill="${on?'#ff4d6d':'#ffffff25'}"/></svg>`;
+const BOSS=["....XXXX....","..XXXXXXXX..",".XXXXXXXXXX.","XXWWXXXXWWXX","XXWKXXXXWKXX","XXXXXXXXXXXX","XXYXYXYXYXXX","XXXXXXXXXXXX",".XX.XXXX.XX.",".X...XX...X."];
+const bossSvg=(sz=70)=>{const C={X:'#c42bd6',W:'#fff',K:'#150a36',Y:'#ffd23f'};let s='';BOSS.forEach((r,y)=>[...r].forEach((c,x)=>{if(C[c])s+=`<rect x="${x}" y="${y}" width="1.05" height="1.05" fill="${C[c]}"/>`}));return `<svg viewBox="0 0 12 10" width="${sz}" role="img" aria-label="Desmancha-Pizza, o chefão">${s}</svg>`};
+const anat=(n,d)=>`<svg viewBox="0 0 260 150" width="260" height="150"><text x="70" y="62" font-size="52" font-weight="800" fill="#ffc93c" text-anchor="middle" font-family="Baloo 2">${n}</text><rect x="35" y="72" width="70" height="6" rx="3" fill="#fff"/><text x="70" y="130" font-size="52" font-weight="800" fill="#7ff0ff" text-anchor="middle" font-family="Baloo 2">${d}</text><text x="125" y="48" font-size="17" fill="#ffc93c" font-family="Baloo 2" font-weight="700">numerador</text><text x="125" y="68" font-size="14" fill="#bfb3ea" font-family="Baloo 2">partes que pegamos</text><text x="125" y="112" font-size="17" fill="#7ff0ff" font-family="Baloo 2" font-weight="700">denominador</text><text x="125" y="132" font-size="14" fill="#bfb3ea" font-family="Baloo 2">partes iguais do todo</text></svg>`;
+
+/* ---------- geradores de perguntas ---------- */
+const cq=list=>()=>{const[p,a,w,ex]=pick(list);return{p,v:'',kind:'opt',ans:a,opts:shuf([a,...w].map(tx)),ex}};
+const SIGNS=[{k:'<',h:'<span class="sign">&lt;</span>'},{k:'=',h:'<span class="sign">=</span>'},{k:'>',h:'<span class="sign">&gt;</span>'}];
+const G={
+pieId:i=>{const d=rnd(2,i<3?6:10),n=rnd(1,d-1);return{p:'Que fração da pizza está <b>pintada</b>?',v:pie(n,d),kind:'opt',ans:K(n,d),opts:mix(fo(n,d),[fo(d-n,d),fo(n,d+1),fo(d,n),fo(n,d-n)]),ex:`A pizza foi cortada em <b>${d}</b> fatias iguais (denominador) e <b>${n}</b> estão pintadas (numerador): ${F(n,d)}.`}},
+barId:i=>{const d=rnd(2,i<3?6:12),n=rnd(1,d-1);return{p:'Que fração da barra de chocolate está <b>colorida</b>?',v:bar(n,d,{choc:1}),kind:'opt',ans:K(n,d),opts:mix(fo(n,d),[fo(d-n,d),fo(n,d-n),fo(n+1,d),fo(d,n)]),ex:`São ${d} pedaços iguais e ${n} coloridos: ${F(n,d)}. Os ${d-n} sem cor formam ${F(d-n,d)}.`}},
+paint:i=>{const d=rnd(2,i<3?6:10),n=rnd(1,d-1),pz=i%2===0;return{p:`Pinte ${F(n,d)} ${pz?'da pizza':'da barra'}. Toque nas partes e confirme.`,v:pz?pie(0,d,{inter:1,s:230}):bar(0,d,{inter:1}),kind:'paint',ans:n,ex:`O denominador ${d} mostra que o todo tem ${d} partes. O numerador ${n} manda pintar <b>${n}</b> delas.`}},
+terms:i=>{const d=rnd(3,12),n=rnd(1,d-1),den=Math.random()<.5,a=den?d:n;return{p:`Na fração ${F(n,d)}, qual é o <b>${den?'denominador':'numerador'}</b>?`,v:'',kind:'opt',ans:''+a,opts:mix(no(a),[no(den?n:d),no(n+d),no(d-n)],()=>no(rnd(1,15))),ex:`Numerador fica <b>em cima</b> (${n}): partes que pegamos. Denominador fica <b>embaixo</b> (${d}): em quantas partes o todo foi dividido.`}},
+lineTap:i=>{const max=i>=5?2:1,d=rnd(2,i<2?4:max>1?5:8);let n;do n=rnd(1,d*max-1);while(n%d===0);return{p:`Leve o sapo até ${F(n,d)}. Toque no ponto certo da reta.`,v:line({d,max,tap:1}),kind:'line',ans:n,ex:`Cada inteiro foi dividido em ${d} partes. Saindo do 0, conte <b>${n}</b> pulinhos de ${F(1,d)}.`}},
+lineId:i=>{const max=i>=4?2:1,d=rnd(2,6);let n;do n=rnd(1,d*max-1);while(n%d===0);return{p:'Que fração a bandeira está marcando?',v:line({d,max,mark:n}),kind:'opt',ans:K(n,d),opts:mix(fo(n,d),[fo(n+1,d),fo(n,d+1),fo(n-1,d),fo(d,n)]),ex:`Entre dois números inteiros há ${d} espaços, cada um vale ${F(1,d)}. A bandeira está no risquinho número ${n}: ${F(n,d)}.`}},
+eq:i=>{let b=rnd(2,6),a=rnd(1,b-1);[a,b]=Sm(a,b);const k=rnd(2,i<4?3:5);return{p:`Qual fração é <b>equivalente</b> a ${F(a,b)}?`,v:bar(a,b,{w:280}),kind:'opt',ans:K(a,b),opts:mix({k:K(a,b),h:F(a*k,b*k)},[fo(a+k,b+k),fo(a*k,b),fo(a,b*k),fo(a*k+1,b*k)]),ex:`Multiplique em cima e embaixo por ${k}: ${F(a,b)} = ${F(a*k,b*k)}.<div class="exv">${bar(a,b,{w:220,h:30})}${bar(a*k,b*k,{w:220,h:30})}</div>Mesmo tamanho, só que com mais pedaços!`}},
+eqMiss:i=>{let b=rnd(2,6),a=rnd(1,b-1);[a,b]=Sm(a,b);const k=rnd(2,i<4?4:6),m=a*k;return{p:`Complete: ${F(a,b)} = <span class="fr"><span class="q">?</span><span>${b*k}</span></span>`,v:'',kind:'opt',ans:''+m,opts:mix(no(m),[no(a+k),no(b*k-a),no(m+1),no(m+2)],()=>no(rnd(1,24))),ex:`Embaixo: ${b} × ${k} = ${b*k}. Faça o mesmo em cima: ${a} × ${k} = <b>${m}</b>.`}},
+eqYN:i=>{let b=rnd(2,6),a=rnd(1,b-1);[a,b]=Sm(a,b);const k=rnd(2,4),eq=Math.random()<.5;let c=a*k,d=b*k;if(!eq){c+=Math.random()<.5?1:-1;if(c<=0)c=a*k+1}
+  return{p:`${F(a,b)} e ${F(c,d)} são equivalentes?`,v:'',kind:'opt',ans:eq?'Sim':'Não',opts:[tx('Sim'),tx('Não')],ex:`Teste cruzado: ${a} × ${d} = ${a*d} e ${b} × ${c} = ${b*c}. ${a*d===b*c?'Deu igual, então são equivalentes!':'Deu diferente, então não são equivalentes.'}`}},
+cmp:i=>{const t=i%3;let a,b,c,d;if(t===0){b=d=rnd(3,10);a=rnd(1,b-1);do c=rnd(1,d-1);while(c===a)}else if(t===1){a=c=rnd(1,4);b=rnd(a+1,10);do d=rnd(a+1,10);while(d===b)}else{b=rnd(2,8);d=rnd(2,8);a=rnd(1,b-1);c=rnd(1,d-1);if(Math.random()<.3){[a,b]=Sm(a,b);const k=rnd(2,3);c=a*k;d=b*k}}
+  const L=a*d,R2=c*b,ans=L<R2?'<':L>R2?'>':'=';const tip=t===0?`Mesmo denominador: ganha quem tem o maior numerador. `:t===1?`Mesmo numerador: quanto <b>maior</b> o denominador, <b>menor</b> o pedaço. `:'';
+  return{p:'Qual sinal completa o duelo?',v:`<div class="duel">${F(a,b)}<span class="vs">?</span>${F(c,d)}</div>`+(i<5?`<div class="bars2">${bar(a,b,{w:260,h:34})}${bar(c,d,{w:260,h:34})}</div>`:'<p class="mut" style="margin:0">Sem desenho agora: use a cabeça!</p>'),kind:'opt',ans,opts:SIGNS,ex:`${tip}Multiplique cruzado: ${a} × ${d} = ${L} e ${c} × ${b} = ${R2}. Então ${F(a,b)} ${ans.replace('<','&lt;').replace('>','&gt;')} ${F(c,d)}.`}},
+biggest:i=>{const big=Math.random()<.6,L=[],seen=new Set();while(L.length<4){const d=rnd(2,9),n=rnd(1,d-1),k=K(n,d);if(!seen.has(k)){seen.add(k);L.push([n,d])}}
+  const s=[...L].sort((x,y)=>x[0]/x[1]-y[0]/y[1]),A=big?s[3]:s[0];return{p:`Qual é a <b>${big?'maior':'menor'}</b> fração?`,v:'',kind:'opt',ans:K(...A),opts:shuf(L.map(([n,d])=>fo(n,d))),ex:`Em ordem: ${s.map(([n,d])=>F(n,d)).join(' &lt; ')}. Dica: compare cada uma com ${F(1,2)} e use a multiplicação cruzada.`}},
+simp:i=>{let b=rnd(2,i<4?6:9),a=rnd(1,b-1);[a,b]=Sm(a,b);const k=pick(i<3?[2,3]:[2,3,4,5,6]),N=a*k,D=b*k;return{p:`Simplifique ${F(N,D)} ao máximo`,v:bar(N,D,{w:300,h:44}),kind:'opt',ans:a+'/'+b,opts:mix(fo(a,b,1),[fo(N/2,D/2,1),fo(a+1,b,1),fo(a,b+1,1),fo(b,a,1),fo(N-1,D-1,1)]),ex:`O maior número que divide ${N} e ${D} é <b>${k}</b> (o MDC). ${N} ÷ ${k} = ${a} e ${D} ÷ ${k} = ${b}. Resultado: ${F(a,b)}.`}},
+mdc:i=>{let b=rnd(2,7),a=rnd(1,b-1);[a,b]=Sm(a,b);const k=rnd(2,6),N=a*k,D=b*k,cd=[];for(let x=1;x<=N;x++)if(N%x===0&&D%x===0)cd.push(x);return{p:`Qual o <b>maior número</b> que divide ${N} e ${D} ao mesmo tempo?`,v:'',kind:'opt',ans:''+k,opts:mix(no(k),[no(1),no(k*2),no(k+1),no(D-N)],()=>no(rnd(2,12))),ex:`Divisores comuns de ${N} e ${D}: ${cd.join(', ')}. O maior é <b>${k}</b>: esse é o MDC.`}},
+addSame:i=>{const d=rnd(3,i<3?8:12),sub=i>=3&&Math.random()<.5;let n1,n2,r;if(sub){n1=rnd(2,d);n2=rnd(1,n1-1);r=n1-n2}else{n1=rnd(1,d-2);n2=rnd(1,d-n1);r=n1+n2}const op=sub?'−':'+';
+  return{p:sub?'Quanto dá a subtração?':'Quanto dá a soma?',v:`<div class="eqn">${F(n1,d)} ${op} ${F(n2,d)} = ?</div><div class="bars2">${bar(n1,d,{w:260,h:32})}${bar(n2,d,{w:260,h:32})}</div>`,kind:'opt',ans:K(r,d),opts:mix({k:K(r,d),h:F(r,d)},sub?[fo(n1+n2,d),fo(r+1,d),fo(r,2*d),fo(r-1,d)]:[fo(r,2*d),fo(r+1,d),fo(r-1,d),fo(n1*n2,d)]),ex:`Denominadores iguais (${d}): ele fica igual! ${sub?'Subtraia':'Some'} só os numeradores: ${n1} ${op} ${n2} = ${r}. Resposta: ${F(r,d)}${simp(r,d)}.`}},
+addDiff:i=>{const D=[2,3,4,5,6,8,10,12];let d1,d2,L;do{d1=pick(D);d2=pick(D);L=lcm(d1,d2)}while(d1===d2||L>(i<4?12:24));let n1=rnd(1,d1-1),n2=rnd(1,d2-1),sub=i>=4&&Math.random()<.5;
+  if(sub&&n1*d2<n2*d1){[n1,n2,d1,d2]=[n2,n1,d2,d1]}if(n1*d2===n2*d1)sub=false;const N1=n1*L/d1,N2=n2*L/d2,r=sub?N1-N2:N1+N2,op=sub?'−':'+';
+  return{p:sub?'Quanto dá a subtração?':'Quanto dá a soma?',v:`<div class="eqn">${F(n1,d1)} ${op} ${F(n2,d2)} = ?</div>`+(i<4?`<div class="bars2">${bar(n1,d1,{w:260,h:30})}${bar(n2,d2,{w:260,h:30})}</div>`:''),kind:'opt',ans:K(r,L),opts:mix({k:K(r,L),h:MX(r,L)},[fm(sub?Math.abs(n1-n2):n1+n2,sub?Math.abs(d1-d2)||1:d1+d2),fm(sub?n1-n2:n1+n2,L),fm(r+1,L),fm(r,L*2)]),
+  ex:`1) MMC de ${d1} e ${d2} = <b>${L}</b>. 2) ${F(n1,d1)} = ${F(N1,L)} e ${F(n2,d2)} = ${F(N2,L)}. 3) ${N1} ${op} ${N2} = ${r}: ${F(r,L)}${simp(r,L)}.<div class="exv">${bar(N1,L,{w:220,h:26})}${bar(N2,L,{w:220,h:26})}</div>Nunca some os denominadores!`}},
+mmc:i=>{const D=[2,3,4,5,6,8,9,10];let a,b;do{a=pick(D);b=pick(D)}while(a===b);const L=lcm(a,b),m=x=>{const r=[];for(let v=x;v<=L;v+=x)r.push(v);return r.join(', ')};return{p:`Qual é o <b>MMC</b> de ${a} e ${b}?`,v:'',kind:'opt',ans:''+L,opts:mix(no(L),[no(a*b),no(a+b),no(L*2),no(Math.max(a,b))],()=>no(rnd(6,40))),ex:`Múltiplos de ${a}: ${m(a)}. Múltiplos de ${b}: ${m(b)}. O primeiro em comum é <b>${L}</b>.`}},
+mul:i=>{if(i%3===2){const w=rnd(2,6),d=rnd(2,8),n=rnd(1,d-1);return{p:`Quanto é ${w} × ${F(n,d)}?`,v:`<div class="reps">${Array.from({length:w},()=>bar(n,d,{w:130,h:26})).join('')}</div>`,kind:'opt',ans:K(w*n,d),opts:mix(fm(w*n,d),[fm(w*n,w*d),fm(n,w*d),fm(w+n,d),fm(w*n+1,d)]),ex:`${w} × ${F(n,d)} é somar ${F(n,d)} ${w} vezes: ${w} × ${n} = ${w*n} e o denominador fica: ${F(w*n,d)}${simp(w*n,d)}.`}}
+  const d1=rnd(2,i<4?5:8),d2=rnd(2,i<4?5:8),n1=rnd(1,d1-1),n2=rnd(1,d2-1);return{p:`Quanto é ${F(n1,d1)} × ${F(n2,d2)}?`,v:i<4?`${area(n1,d1,n2,d2)}<p class="mut" style="margin:0;max-width:260px">Azul: ${F(n1,d1)} · Amarelo: ${F(n2,d2)} · Verde: as duas juntas</p>`:'',kind:'opt',ans:K(n1*n2,d1*d2),opts:mix(fm(n1*n2,d1*d2),[fm(n1*n2,d1+d2),fm(n1*d2,d1*n2),fm(n1+n2,d1*d2),fm(n1*n2+1,d1*d2)]),ex:`Reto e direto: em cima × em cima (${n1} × ${n2} = ${n1*n2}), embaixo × embaixo (${d1} × ${d2} = ${d1*d2}). ${F(n1*n2,d1*d2)}${simp(n1*n2,d1*d2)}.`}},
+div:i=>{const t=i%3;if(t===0){const w=rnd(1,4),d=rnd(2,6);return{p:`Quantos pedaços de ${F(1,d)} cabem em ${w} pizza${w>1?'s':''}?`,v:`<div class="reps">${Array.from({length:w},()=>pie(d,d,{s:96})).join('')}</div>`,kind:'opt',ans:''+w*d,opts:mix(no(w*d),[no(w+d),no(d),no(w*d+d)],()=>no(rnd(2,24))),ex:`Cada pizza tem ${d} pedaços de ${F(1,d)}. ${w} × ${d} = ${w*d}. Ou seja: ${w} ÷ ${F(1,d)} = <b>${w*d}</b>.`}}
+  if(t===1){const b=rnd(2,6),a=rnd(1,b),d=rnd(2,6),c=rnd(1,d-1);return{p:`Quanto é ${F(a,b)} ÷ ${F(c,d)}?`,v:'',kind:'opt',ans:K(a*d,b*c),opts:mix(fm(a*d,b*c),[fm(a*c,b*d),fm(b*c,a*d),fm(a*d+1,b*c),fm(a+c,b+d)]),ex:`Mantém a primeira, inverte a segunda e multiplica: ${F(a,b)} × ${F(d,c)} = ${F(a*d,b*c)}${simp(a*d,b*c)}.`}}
+  const b=rnd(2,6),a=rnd(1,b-1),w=rnd(2,5);return{p:`Quanto é ${F(a,b)} ÷ ${w}?`,v:'',kind:'opt',ans:K(a,b*w),opts:mix(fm(a,b*w),[fm(a*w,b),fm(a,b+w),fm(b*w,a),fm(a+1,b*w)]),ex:`Dividir por ${w} é multiplicar por ${F(1,w)}: ${F(a,b)} × ${F(1,w)} = ${F(a,b*w)}${simp(a,b*w)}. Repartir em ${w} deixa cada parte menor!`}},
+inv:i=>{let d=rnd(2,9),n=rnd(1,9);if(n===d)n++;return{p:`Qual é o <b>inverso</b> de ${F(n,d)}?`,v:'',kind:'opt',ans:K(d,n),opts:mix({k:K(d,n),h:F(d,n)},[fo(n,d),fo(d,n+1),fo(n+1,d),fo(1,n*d)]),ex:`Para achar o inverso, troque numerador e denominador de lugar: ${F(d,n)}. Repare: ${F(n,d)} × ${F(d,n)} = 1.`}},
+toMix:i=>{const d=rnd(2,i<3?5:9),w=rnd(1,i<3?3:4),n=rnd(1,d-1),N=w*d+n,mk=(a,b)=>a>=1&&b>=1&&b<d?{k:K(a*d+b,d),h:M(a,b,d)}:null;
+  return{p:`Transforme ${F(N,d)} em número misto`,v:i<4?`<div class="reps">${Array.from({length:w},()=>pie(d,d,{s:84})).join('')}${pie(n,d,{s:84})}</div>`:'',kind:'opt',ans:K(N,d),opts:mix(mk(w,n),[mk(w+1,n),mk(w,n===d-1?n-1:n+1),mk(w-1,n),mk(n,w)],()=>mk(rnd(1,5),rnd(1,d-1))),ex:`${N} ÷ ${d} = ${w} e sobra ${n}. São ${w} inteiro${w>1?'s':''} e ${F(n,d)}: ${M(w,n,d)}.`}},
+toImp:i=>{const d=rnd(2,i<3?5:9),w=rnd(1,4),n=rnd(1,d-1),N=w*d+n;return{p:`Escreva ${M(w,n,d)} como fração imprópria`,v:'',kind:'opt',ans:K(N,d),opts:mix({k:K(N,d),h:F(N,d)},[fo(w*n+d,d),fo(w+n,d),fo(N,w*d),fo(N+1,d)]),ex:`Inteiro × denominador + numerador: ${w} × ${d} + ${n} = ${N}. O denominador continua ${d}: ${F(N,d)}.`}},
+dec:i=>{const[n,d]=pick(DEC);return{p:`Quanto vale ${F(n,d)} em número decimal?`,v:'',kind:'opt',ans:dc(n,d),opts:mix(tx(dc(n,d)),[tx(n+','+d),tx(dc(d>n?n:1,d*10))],()=>tx(dc(...pick(DEC)))),ex:`Fração é divisão! ${n} ÷ ${d} = <b>${dc(n,d)}</b>.${100%d===0?` Outra forma: ${F(n,d)} = ${F(n*100/d,100)} = ${dc(n,d)}.`:''}`}},
+pct:i=>{const[n,d]=pick(DEC);return{p:`Quanto é ${F(n,d)} em porcentagem?`,v:i<4?bar(Math.round(n/d*10)>10?10:Math.round(n/d*10),10,{w:300,h:34}):'',kind:'opt',ans:pc(n,d),opts:mix(tx(pc(n,d)),[tx(n+d+'%'),tx(d+'%'),tx(n+'%')],()=>tx(pc(...pick(DEC)))),ex:`${100%d===0?`${F(n,d)} = ${F(n*100/d,100)}: são ${n*100/d} em cada 100, ou seja <b>${pc(n,d)}</b>.`:`${n} ÷ ${d} = ${dc(n,d)}. Vezes 100: <b>${pc(n,d)}</b>.`}`}},
+fromDec:i=>{const[n,d]=pick(DEC.filter(([a,b])=>a<b));const s=dc(n,d).split(',')[1];return{p:`Qual fração vale <b>${dc(n,d)}</b>?`,v:'',kind:'opt',ans:K(n,d),opts:mix(fo(n,d),[fo(1,+s),fo(+s,10),fo(n,d+1),fo(n+1,d)]),ex:`${dc(n,d)} = ${F(+s,10**s.length)}${simp(+s,10**s.length)}. Confira: ${n} ÷ ${d} = ${dc(n,d)}.`}},
+qty:i=>{const d=pick([2,3,4,5,6]),per=rnd(2,i<3?4:6),Q=d*per,n=rnd(1,d-1);return{p:`Quanto é ${F(n,d)} de ${Q}?`,v:dots(Q,d,0),kind:'opt',ans:''+n*per,opts:mix(no(n*per),[no(per),no(Q-n*per),no(n*per+per),no(Q-n)],()=>no(rnd(1,Q))),ex:`Divida ${Q} em ${d} grupos iguais: ${Q} ÷ ${d} = ${per} em cada. Pegue ${n} grupo${n>1?'s':''}: ${n} × ${per} = <b>${n*per}</b>.${dots(Q,d,n)}`}},
+story:i=>{const a1=pick(NAMES),a2=pick(NAMES.filter(x=>x!==a1)),t=rnd(0,4);
+  if(t===0){const d=pick([3,4,5,6]),per=rnd(3,6),Q=d*per,n=rnd(1,d-1);return{p:`Uma turma tem ${Q} alunos. ${F(n,d)} deles adoram jogar bola. Quantos alunos são?`,v:'',kind:'opt',ans:''+n*per,opts:mix(no(n*per),[no(per),no(Q-n*per),no(Q-n)],()=>no(rnd(2,Q))),ex:`${Q} ÷ ${d} = ${per} (isso é ${F(1,d)}). ${n} × ${per} = <b>${n*per}</b> alunos.`}}
+  if(t===1){const d=pick([6,8,10,12]),a=rnd(1,d/2-1),b=rnd(1,d-a-1);return{p:`${a1} comeu ${F(a,d)} da pizza e ${a2} comeu ${F(b,d)}. Que fração da pizza eles comeram juntos?`,v:pie(0,d,{s:150}),kind:'opt',ans:K(a+b,d),opts:mix({k:K(a+b,d),h:F(a+b,d)},[fo(a+b,2*d),fo(d-a-b,d),fo(a+b+1,d)]),ex:`Mesmo denominador: ${a} + ${b} = ${a+b}. Comeram ${F(a+b,d)}${simp(a+b,d)} e sobrou ${F(d-a-b,d)}.`}}
+  if(t===2){const d=pick([2,3,4,5]),per=rnd(5,20),Q=d*per,n=rnd(1,d-1);return{p:`${a1} já leu ${F(n,d)} de um livro de ${Q} páginas. Quantas páginas ainda <b>faltam</b>?`,v:'',kind:'opt',ans:''+(Q-n*per),opts:mix(no(Q-n*per),[no(n*per),no(per),no(Q-per*(n+1)||Q-1)],()=>no(rnd(5,Q))),ex:`${F(1,d)} do livro = ${Q} ÷ ${d} = ${per} páginas. Leu ${n} × ${per} = ${n*per}. Faltam ${Q} − ${n*per} = <b>${Q-n*per}</b>.`}}
+  if(t===3){const[a,b]=pick([[3,4],[2,3],[1,2],[3,8],[1,3]]),k=rnd(2,4);return{p:`Uma receita de bolo usa ${F(a,b)} de xícara de açúcar. Quantas xícaras para fazer ${k} bolos?`,v:'',kind:'opt',ans:K(a*k,b),opts:mix(fm(a*k,b),[fm(a,b),fm(a+k,b),fm(a*k,b*k+1),fm(a*k+1,b)]),ex:`${k} × ${F(a,b)} = ${F(a*k,b)}${simp(a*k,b)} xícara${a*k>b?'s':''}.`}}
+  const d=pick([2,4,5,10]),per=rnd(2,10),Q=d*per,n=rnd(1,d-1);return{p:`${a1} tinha R$ ${Q} e gastou ${F(n,d)} do dinheiro num jogo. Quantos reais gastou?`,v:'',kind:'opt',ans:''+n*per,opts:mix(no(n*per),[no(Q-n*per),no(per),no(n+d)],()=>no(rnd(1,Q))),ex:`${Q} ÷ ${d} = ${per}. ${n} × ${per} = <b>R$ ${n*per}</b>.`}}
+};
+const DEC=[[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,10],[3,10],[7,10],[9,10],[1,20],[3,20],[1,25],[1,8],[3,8],[3,2],[5,4]];
+const dc=(n,d)=>String(+(n/d).toFixed(4)).replace('.',','),pc=(n,d)=>String(+(n/d*100).toFixed(2)).replace('.',',')+'%';
+
+/* ---------- mundos ---------- */
+const W=[
+{n:'Pizzaria Pixel',g:'Fatiador de pizza',c:'#ff8a3d',sym:'3/8',gens:[G.pieId,G.paint,G.barId,G.terms,cq([
+ ['Para ser fração, o todo precisa ser dividido em partes...','iguais',['coloridas','grandes','redondas'],'Só é fração quando o todo é dividido em partes <b>iguais</b>.'],
+ ['Como se lê '+F(1,4)+'?','um quarto',['um quatro','quatro uns','um terço'],'Meio (2), terço (3), quarto (4), quinto (5)... até décimo (10).'],
+ ['Como se lê '+F(3,12)+'?','três doze avos',['três dozes','doze terços','três décimos'],'Acima de 10 usamos <b>avos</b>: 3/12 = três doze avos (exceto 100 e 1000: centésimos e milésimos).'],
+ ['Uma pizza cortada em 6 fatias iguais. Cada fatia é...',F(1,6),[F(6,1),F(1,2),F(6,6)],'Uma fatia de seis: '+F(1,6)+'.']])],
+ L:[['Fração é um pedaço do todo','Quando dividimos algo em partes <b>iguais</b> e pegamos algumas delas, temos uma fração. Esta pizza tem 8 fatias e 3 estão com queijo: '+F(3,8)+'.',pie(3,8,{s:200})],
+ ['Os dois andares da fração','<b>Numerador</b> (em cima): quantas partes pegamos. <b>Denominador</b> (embaixo): em quantas partes iguais o todo foi cortado. O traço do meio quer dizer "de".',anat(3,8)],
+ ['Nomes das frações',F(1,2)+' meio, '+F(1,3)+' terço, '+F(1,4)+' quarto, '+F(1,5)+' quinto... '+F(1,10)+' décimo. Depois do 10 usamos <b>avos</b>: '+F(1,12)+' = um doze avos.',bar(1,2,{w:220,h:30})+bar(1,3,{w:220,h:30})+bar(1,4,{w:220,h:30})]],
+ tip:'Embaixo: em quantas partes cortei. Em cima: quantas peguei.'},
+{n:'Salto na Reta',g:'Plataforma do sapo',c:'#3ddc84',sym:'0→1',gens:[G.lineTap,G.lineId,G.lineTap,cq([
+ ['Onde fica '+F(1,2)+' na reta?','bem no meio entre 0 e 1',['depois do 1','antes do 0','em cima do 2'],'Metade do caminho entre 0 e 1.'],
+ ['Qual fração vale exatamente 1 inteiro?',F(5,5),[F(1,5),F(4,5),F(5,10)],'Quando numerador = denominador, a fração vale 1.'],
+ ['Qual fração fica <b>depois</b> do 1 na reta?',F(7,4),[F(3,4),F(1,4),F(4,7)],'Numerador maior que o denominador: passa do 1!']])],
+ L:[['Frações moram na reta','Para achar '+F(3,4)+', divida o espaço do 0 ao 1 em <b>4</b> partes iguais e dê <b>3</b> pulinhos a partir do 0.',line({d:4,mark:3,labels:true})],
+ ['Passando do 1','Frações maiores que 1 ficam depois do 1. '+F(5,4)+' é 1 inteiro e mais '+F(1,4)+'.',line({d:4,max:2,mark:5,labels:true})],
+ ['Inteiros disfarçados',F(4,4)+' = 1 e '+F(8,4)+' = 2. Quando o numerador é igual ao denominador, temos 1 inteiro.',pie(4,4,{s:120})+pie(4,4,{s:120})]],
+ tip:'Conte os espaços entre 0 e 1: esse é o denominador. Depois dê os pulinhos do numerador.'},
+{n:'Gêmeas Equivalentes',g:'Espelho de gêmeas',c:'#ff6fd8',sym:'½=²⁄₄',gens:[G.eq,G.eqMiss,G.eqYN,G.eq],
+ L:[['Mesmo tamanho, nomes diferentes',F(1,2)+', '+F(2,4)+' e '+F(4,8)+' mostram a mesma quantidade. São frações <b>equivalentes</b>.',bar(1,2,{w:240,h:30})+bar(2,4,{w:240,h:30})+bar(4,8,{w:240,h:30})],
+ ['A regra mágica','Multiplique (ou divida) o numerador e o denominador pelo <b>mesmo número</b>: '+F(2,3)+' × 2 = '+F(4,6)+'.',bar(2,3,{w:240,h:34})+bar(4,6,{w:240,h:34})],
+ ['Teste do X','Para saber se '+F(2,3)+' e '+F(6,9)+' são equivalentes, multiplique cruzado: 2 × 9 = 18 e 3 × 6 = 18. Iguais? São gêmeas!','<div class="eqn">'+F(2,3)+' ✕ '+F(6,9)+'</div>']],
+ tip:'O que fizer embaixo, faça em cima: multiplique os dois pelo mesmo número.'},
+{n:'Duelo de Frações',g:'Arena de duelo',c:'#ff4d6d',sym:'&lt; &gt;',gens:[G.cmp,G.cmp,G.biggest,G.cmp],
+ L:[['Mesmo denominador','Pedaços do mesmo tamanho: ganha quem tem <b>mais</b> pedaços. '+F(5,8)+' &gt; '+F(3,8)+'.',bar(5,8,{w:240,h:30})+bar(3,8,{w:240,h:30})],
+ ['Mesmo numerador','Quanto <b>mais</b> pedaços o todo tem, <b>menor</b> é cada um. '+F(1,3)+' &gt; '+F(1,6)+'.',pie(1,3,{s:120})+pie(1,6,{s:120})],
+ ['Tudo diferente? Multiplique cruzado','Para '+F(2,3)+' e '+F(3,5)+': 2 × 5 = 10 e 3 × 3 = 9. Como 10 &gt; 9, '+F(2,3)+' &gt; '+F(3,5)+'.','<div class="eqn">'+F(2,3)+' &gt; '+F(3,5)+'</div>']],
+ tip:'O bico do sinal aponta para o menor. Na dúvida: multiplique cruzado.'},
+{n:'Laser Simplificador',g:'Raio encolhedor',c:'#22e6ff',sym:'÷MDC',gens:[G.simp,G.mdc,G.simp,cq([
+ ['Uma fração é <b>irredutível</b> quando...','só o 1 divide os dois números',['o numerador é 1','ela é maior que 1','o denominador é par'],'Exemplo: '+F(3,4)+'. Nenhum número além do 1 divide 3 e 4.'],
+ ['Simplificar uma fração muda o tamanho dela?','Não, só os números ficam menores',['Sim, ela diminui','Sim, ela aumenta','Às vezes'],F(6,8)+' e '+F(3,4)+' são a mesma quantidade.']])],
+ L:[['Simplificar é encolher os números',F(6,8)+' e '+F(3,4)+' são iguais, mas '+F(3,4)+' é mais fácil de ler. Dividimos os dois por 2.',bar(6,8,{w:240,h:32})+bar(3,4,{w:240,h:32})],
+ ['Use o MDC','O <b>MDC</b> é o maior número que divide os dois. Para '+F(12,18)+', o MDC é 6: 12 ÷ 6 = 2 e 18 ÷ 6 = 3. Resultado: '+F(2,3)+'.','<div class="eqn">'+F(12,18)+' → '+F(2,3)+'</div>'],
+ ['Pode ir aos poucos','Sem achar o MDC? Divida por 2, depois por 3... até não dar mais: '+F(12,18)+' → '+F(6,9)+' → '+F(2,3)+'.','<div class="eqn">÷2 ÷3</div>']],
+ tip:'Procure um número que divida os dois. Repita até não dar mais.'},
+{n:'Corrida da Mesma Base',g:'Corrida de fatias',c:'#ffd23f',sym:'+ −',gens:[G.addSame,G.addSame,cq([
+ ['Quanto é '+F(1,4)+' + '+F(1,4)+'?',F(2,4),[F(2,8),F(1,8),F(1,16)],'Some só os numeradores: 1 + 1 = 2. O 4 continua: '+F(2,4)+' (que é '+F(1,2)+').'],
+ ['Ao somar frações com o mesmo denominador, o denominador...','continua o mesmo',['também é somado','é multiplicado','vira 1'],'As fatias têm o mesmo tamanho; só muda quantas temos.']]),G.addSame],
+ L:[['Fatias do mesmo tamanho','Com o mesmo denominador, é só contar fatias: '+F(2,8)+' + '+F(3,8)+' = '+F(5,8)+'.',bar(2,8,{w:240,h:30})+bar(3,8,{w:240,h:30})+bar(5,8,{w:240,h:30})],
+ ['Subtrair também','Tire fatias: '+F(5,6)+' − '+F(2,6)+' = '+F(3,6)+' (que simplificado é '+F(1,2)+').','<div class="eqn">'+F(5,6)+' − '+F(2,6)+' = '+F(3,6)+'</div>'],
+ ['Cuidado com a armadilha!',F(1,4)+' + '+F(1,4)+' <b>não</b> é '+F(2,8)+'. É '+F(2,4)+'. O denominador só diz o tamanho da fatia, ele não se soma.',pie(2,4,{s:130})]],
+ tip:'Denominador igual? Ele fica parado. Mexa só nos numeradores.'},
+{n:'Ponte do MMC',g:'Construtor de pontes',c:'#b48cff',sym:'MMC',gens:[G.addDiff,G.mmc,G.addDiff,cq([
+ ['Para somar '+F(1,2)+' + '+F(1,3)+', primeiro precisamos...','deixar os denominadores iguais',['somar 2 + 3','multiplicar tudo por 2','somar os numeradores'],'Fatias de tamanhos diferentes não se somam direto. Procure o MMC.'],
+ ['Quanto é '+F(1,2)+' + '+F(1,3)+'?',F(5,6),[F(2,5),F(2,6),F(1,5)],'MMC de 2 e 3 = 6. '+F(1,2)+' = '+F(3,6)+' e '+F(1,3)+' = '+F(2,6)+'. Soma: '+F(5,6)+'.']])],
+ L:[['Fatias diferentes não se somam direto',F(1,2)+' + '+F(1,3)+': são pedaços de tamanhos diferentes. Precisamos cortar as duas pizzas no mesmo tamanho.',pie(1,2,{s:120})+pie(1,3,{s:120})],
+ ['MMC: o encontro dos múltiplos','Múltiplos de 2: 2, 4, <b>6</b>. Múltiplos de 3: 3, <b>6</b>. O primeiro em comum (6) é o MMC: o novo denominador.','<div class="eqn">MMC = 6</div>'],
+ ['Passo a passo',F(1,2)+' = '+F(3,6)+' e '+F(1,3)+' = '+F(2,6)+'. Agora sim: '+F(3,6)+' + '+F(2,6)+' = '+F(5,6)+'.',bar(3,6,{w:240,h:30})+bar(2,6,{w:240,h:30})+bar(5,6,{w:240,h:30})]],
+ tip:'1) Ache o MMC. 2) Transforme as frações. 3) Some os numeradores.'},
+{n:'Fábrica Turbo',g:'Multiplicadora',c:'#ff6a3d',sym:'×',gens:[G.mul,G.mul,G.mul,cq([
+ ['Metade de metade é...',F(1,4),[F(1,2),F(2,2),F(2,4)],'"De" vira vezes: '+F(1,2)+' × '+F(1,2)+' = '+F(1,4)+'.'],
+ ['Multiplicar um número por uma fração menor que 1 deixa o resultado...','menor',['maior','igual','sempre 1'],'Pegar só uma parte de algo dá menos que o todo.']])],
+ L:[['Reto e direto','Multiplique em cima com em cima e embaixo com embaixo: '+F(2,3)+' × '+F(1,4)+' = '+F(2,12)+' = '+F(1,6)+'.','<div class="eqn">'+F(2,3)+' × '+F(1,4)+' = '+F(2,12)+'</div>'],
+ ['"De" significa vezes',F(1,2)+' de '+F(2,3)+' = '+F(1,2)+' × '+F(2,3)+'. No desenho, o verde é a parte que as duas têm em comum: 2 de 6 quadrados.',area(1,2,2,3)],
+ ['Inteiro vezes fração','Escreva o inteiro como fração com 1 embaixo: 3 × '+F(2,5)+' = '+F(3,1)+' × '+F(2,5)+' = '+F(6,5)+'.',Array.from({length:3},()=>bar(2,5,{w:150,h:26})).join('')]],
+ tip:'Em cima × em cima, embaixo × embaixo. Depois simplifique.'},
+{n:'Espelho da Divisão',g:'Espelho mágico',c:'#5ab0ff',sym:'÷',gens:[G.div,G.inv,G.div,cq([
+ ['Para dividir frações, usamos a regra...','mantém, inverte e multiplica',['soma tudo','inverte as duas','divide só o de cima'],'Mantenha a primeira, vire a segunda de cabeça para baixo e multiplique.'],
+ ['Dividir por '+F(1,2)+' é o mesmo que...','multiplicar por 2',['dividir por 2','multiplicar por 1/2','somar 2'],'Quantas metades cabem em 3? Seis! 3 ÷ '+F(1,2)+' = 3 × 2 = 6.']])],
+ L:[['Dividir é perguntar "quantos cabem?"','2 ÷ '+F(1,4)+': quantos pedaços de '+F(1,4)+' cabem em 2 pizzas? Contando: 8!',pie(4,4,{s:120})+pie(4,4,{s:120})],
+ ['O inverso','O inverso de '+F(2,5)+' é '+F(5,2)+': o espelho troca em cima e embaixo. Fração × inverso = 1.','<div class="eqn">'+F(2,5)+' ⇄ '+F(5,2)+'</div>'],
+ ['Mantém, inverte, multiplica',F(3,4)+' ÷ '+F(1,2)+' = '+F(3,4)+' × '+F(2,1)+' = '+F(6,4)+' = '+F(3,2)+'.','<div class="eqn">'+F(3,4)+' × '+F(2,1)+'</div>']],
+ tip:'Mantém a primeira, inverte a segunda, multiplica.'},
+{n:'Torre Mista',g:'Torre de pizzas',c:'#2ad4b4',sym:'1¾',gens:[G.toMix,G.toImp,G.toMix,cq([
+ ['Qual dessas frações é <b>imprópria</b>?',F(9,4),[F(3,4),F(1,9),F(4,9)],'Imprópria: numerador maior ou igual ao denominador. Vale 1 ou mais.'],
+ ['Quantos inteiros há em '+F(12,4)+'?','3',['4','12','8'],'12 ÷ 4 = 3 inteiros.'],
+ ['Um número misto tem...','uma parte inteira e uma fração',['só uma fração','dois denominadores','só números pares'],'Exemplo: '+M(2,1,3)+' = 2 inteiros e '+F(1,3)+'.']])],
+ L:[['Frações impróprias','Quando o numerador é maior que o denominador, a fração passa de 1: '+F(7,4)+' é mais que uma pizza.',pie(4,4,{s:110})+pie(3,4,{s:110})],
+ ['Imprópria vira mista','Divida: 7 ÷ 4 = 1 e sobram 3. Então '+F(7,4)+' = '+M(1,3,4)+' (um inteiro e três quartos).','<div class="eqn">'+F(7,4)+' = '+M(1,3,4)+'</div>'],
+ ['Mista vira imprópria','Inteiro × denominador + numerador: '+M(2,1,3)+' → 2 × 3 + 1 = 7 → '+F(7,3)+'.','<div class="eqn">'+M(2,1,3)+' = '+F(7,3)+'</div>']],
+ tip:'Imprópria → mista: divida. Mista → imprópria: multiplique e some.'},
+{n:'Fliperama Decimal',g:'Placar de pontos',c:'#b6ff3b',sym:'0,5 %',gens:[G.dec,G.pct,G.fromDec,cq([
+ ['Quanto é 50%?',F(1,2),[F(1,5),F(1,50),F(1,4)],'50% = 50 em 100 = '+F(50,100)+' = '+F(1,2)+'.'],
+ ['Porcentagem quer dizer...','por cem',['por dez','por mil','vezes cem'],'25% = 25 de cada 100 = '+F(25,100)+'.'],
+ ['0,3 em fração é...',F(3,10),[F(1,3),F(3,100),F(3,1)],'0,3 = três décimos = '+F(3,10)+'.']])],
+ L:[['Fração é divisão',F(3,4)+' = 3 ÷ 4 = 0,75. Toda fração pode virar número decimal.','<div class="eqn">'+F(3,4)+' = 0,75</div>'],
+ ['Décimos e centésimos',F(7,10)+' = 0,7 (uma casa depois da vírgula). '+F(25,100)+' = 0,25 (duas casas).',bar(7,10,{w:240,h:30})],
+ ['Porcentagem = por cem','Transforme em "de 100": '+F(1,4)+' = '+F(25,100)+' = 25%. Famosas: '+F(1,2)+' = 50%, '+F(3,4)+' = 75%, '+F(1,5)+' = 20%, '+F(1,10)+' = 10%.',bar(1,4,{w:240,h:30})+bar(3,4,{w:240,h:30})]],
+ tip:'Fração é divisão. Para porcentagem, deixe o denominador igual a 100.'},
+{n:'Mercadinho das Frações',g:'Problemas do dia a dia',c:'#ffb020',sym:'⅔ de 12',gens:[G.qty,G.story,G.story,G.qty,cq([
+ ['Para achar '+F(2,3)+' de 12, primeiro...','divido 12 por 3',['multiplico 12 por 3','somo 2 + 3','divido 12 por 2'],'12 ÷ 3 = 4 (isso é '+F(1,3)+'). Depois 4 × 2 = 8.']])],
+ L:[['Fração de uma quantidade',F(2,3)+' de 12: divida 12 em 3 grupos (4 em cada) e pegue 2 grupos: 8.',dots(12,3,2)],
+ ['Leia como detetive','Ache o <b>todo</b> (o número inteiro), divida pelo denominador e multiplique pelo numerador.','<div class="eqn">÷ embaixo, × em cima</div>'],
+ ['Quanto falta?','Se leu '+F(1,4)+' de 40 páginas (10), faltam 40 − 10 = 30. Ou: faltam '+F(3,4)+' de 40 = 30.',dots(12,4,1)]],
+ tip:'Divida o total pelo denominador, depois multiplique pelo numerador.'},
+{n:'Chefão Final',g:'Desmancha-Pizza',c:'#ff2bd6',sym:'BOSS',boss:1,gens:null,
+ L:[['O Desmancha-Pizza chegou!','Ele bagunçou todas as frações do fliperama. Use tudo que aprendeu: cada acerto tira energia dele. 12 golpes certeiros vencem a luta.',bossSvg(160)],
+ ['Regras da luta','Você tem 3 vidas. Errou? Leia a explicação e volte mais forte. Combos dão mais pontos.','<div class="eqn">x4</div>']],
+ tip:'Leia com calma. Desenhe na cabeça: pizza, barra ou reta.'}
+];
+W[12].gens=W.slice(0,12).flatMap(w=>w.gens);
+
+/* ---------- progresso ---------- */
+const KEY='fracao-arcade-v1';
+let P={name:'',xp:0,stars:Array(13).fill(0),best:Array(13).fill(0),ach:[],ok:0,board:[],mute:false,free:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)P={...P,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const RANKS=[[0,'Aprendiz de Fatia'],[600,'Cortador Júnior'],[1800,'Saltador da Reta'],[3500,'Caçador de Gêmeas'],[6000,'Duelista das Frações'],[9000,'Engenheiro do MMC'],[13000,'Mago das Frações'],[18000,'Lenda do Fliperama']];
+const ACH=[['first','Primeira fatia','Acertou a primeira questão'],['c5','Combo x5','5 acertos seguidos'],['c10','Combo imparável','10 acertos seguidos'],['perfect','Fase perfeita','3 estrelas em um mundo'],['nohint','Sem ajuda','Venceu um mundo sem dica'],['w3','Explorador','3 mundos vencidos'],['w7','Aventureiro','7 mundos vencidos'],['w12','Viajante das frações','12 mundos vencidos'],['boss','Caça-chefão','Derrotou o Desmancha-Pizza'],['r10','Rush relâmpago','10 acertos em um Rush'],['r25','Mão mais rápida','25 acertos em um Rush'],['q100','Cem acertos','100 respostas certas'],['xp5k','Cérebro turbinado','5000 XP'],['all3','Colecionador','Todas as estrelas']];
+const unlocked=i=>i===0||P.free||P.stars[i-1]>0;
+const PR=['Mandou bem!','Incrível!','Você é fera!','Show de bola!','Cérebro turbinado!','Perfeito!','Que craque!','Arrasou!','Isso aí!','Genial!','Na mosca!','Mestre das fatias!'];
+
+/* ---------- som e efeitos ---------- */
+let AC=null;
+function tone(f,t,dur,type='square',v=.05){if(P.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+dur);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+dur+.02)}catch(e){}}
+const sfx={ok:()=>[660,880,1320].forEach((f,i)=>tone(f,i*.07,.12)),bad:()=>{tone(200,0,.18,'sawtooth');tone(140,.15,.25,'sawtooth')},tap:()=>tone(520,0,.05),win:()=>[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,i*.11,.16)),medal:()=>[988,1319].forEach((f,i)=>tone(f,i*.1,.2,'triangle',.07))};
+const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function burst(n=120){if(RM)return;cv.width=innerWidth;cv.height=innerHeight;const C=['#ffd23f','#ff3fa4','#7ff0ff','#3ddc84','#ff8a3d'];for(let i=0;i<n;i++)parts.push({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*14,vy:Math.random()*-12-3,s:rnd(5,10),c:pick(C),l:90});if(!raf)loop()}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.l-->0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.s,p.s)});raf=parts.length?requestAnimationFrame(loop):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height)}
+let tt;function toast(m){const t=$('#toast');t.innerHTML=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function award(id){if(P.ach.includes(id))return;P.ach.push(id);const a=ACH.find(x=>x[0]===id);setTimeout(()=>{toast('Medalha nova: '+a[1]);sfx.medal()},300);if(R&&R.newA)R.newA.push(id);save()}
+function checkGlobal(){const won=P.stars.filter(s=>s>0).length;if(won>=3)award('w3');if(won>=7)award('w7');if(won>=12)award('w12');if(P.ok>=100)award('q100');if(P.xp>=5000)award('xp5k');if(P.stars.every(s=>s===3))award('all3')}
+
+/* ---------- telas ---------- */
+function show(id){$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+function rankOf(xp){let r=0;RANKS.forEach((x,i)=>{if(xp>=x[0])r=i});return r}
+function home(){clearInterval(R&&R.timer);const r=rankOf(P.xp),nx=RANKS[r+1];$('#pname').value=P.name;$('#rank').textContent='Nível '+(r+1)+' · '+RANKS[r][1];
+  $('#xpbar').style.width=(nx?Math.min(100,(P.xp-RANKS[r][0])/(nx[0]-RANKS[r][0])*100):100)+'%';$('#sxp').textContent=P.xp;$('#sst').textContent=P.stars.reduce((a,b)=>a+b,0)+'/39';$('#smd').textContent=P.ach.length+'/'+ACH.length;$('#sok').textContent=P.ok;
+  const nextW=W.findIndex((w,i)=>unlocked(i)&&P.stars[i]===0);
+  $('#map').innerHTML=W.map((w,i)=>`<button class="world${unlocked(i)?'':' lock'}${i===nextW?' next':''}" style="--w:${w.c}" data-w="${i}" ${unlocked(i)?'':'aria-disabled="true"'}><span class="n">MUNDO ${i+1}</span><span class="sym">${w.sym}</span><span class="t">${w.n}</span><span class="g">${w.g}</span><span class="st">${[1,2,3].map(s=>star(P.stars[i]>=s)).join('')}</span></button>`).join('');
+  $('#bMute').textContent='Som: '+(P.mute?'desligado':'ligado');$('#bFree').hidden=P.free;show('home')}
+function lesson(i){const w=W[i];$('#lesson').style.setProperty('--w',w.c);$('#lN').textContent='MUNDO '+(i+1);$('#lT').textContent=w.n;$('#lG').textContent='Jogo: '+w.g+(w.boss?' · 12 golpes':' · 8 desafios');
+  $('#lC').innerHTML=w.L.map(([t,p,v])=>`<div class="lc"><div><h3>${t}</h3><p>${p}</p></div><div class="lv">${v}</div></div>`).join('');$('#lTip').innerHTML='<b>Dica de ouro:</b> '+w.tip;$('#bPlay').dataset.w=i;show('lesson')}
+
+/* ---------- jogo ---------- */
+let R=null,lock=false;
+function start(i){const w=W[i],tot=w.boss?12:8;let seq=[];while(seq.length<tot)seq.push(...shuf([...w.gens]));
+  R={w:i,seq:seq.slice(0,tot),tot,i:0,lives:3,score:0,combo:0,maxC:0,errs:0,hints:0,res:[],newA:[]};
+  $('#play').style.setProperty('--w',w.c);$('#stage').className='stage sc'+i;$('#hW').textContent=w.n.toUpperCase();$('#tbar').hidden=true;$('#hH').hidden=false;$('#bHint').hidden=false;
+  $('#boss').hidden=!w.boss;if(w.boss){$('#bossSpr').innerHTML=bossSvg(70)}show('play');ask()}
+function startRush(){const pool=W.slice(0,12).filter((w,i)=>unlocked(i)).flatMap(w=>w.gens);
+  R={rush:1,pool,i:0,score:0,combo:0,maxC:0,ok:0,t:60,res:[],newA:[]};$('#play').style.setProperty('--w','#ff3fa4');$('#stage').className='stage sc12';$('#hW').textContent='RUSH 60s';
+  $('#tbar').hidden=false;$('#hH').hidden=true;$('#boss').hidden=true;$('#bHint').hidden=true;show('play');ask();
+  R.timer=setInterval(()=>{R.t-=.1;$('#tfill').style.width=Math.max(0,R.t/60*100)+'%';if(R.t<=0){clearInterval(R.timer);endRush()}},100)}
+function hud(){$('#hS').textContent=R.score;$('#hC').textContent='x'+mult();if(!R.rush){$('#hH').innerHTML=[0,1,2].map(k=>heart(k<R.lives)).join('');
+  $('#prog').innerHTML=Array.from({length:R.tot},(_,k)=>`<i class="${R.res[k]===1?'d':R.res[k]===0?'x':k===R.i?'c':''}"></i>`).join('');if(W[R.w].boss)$('#hp').style.width=(100-R.res.filter(x=>x===1).length/12*100)+'%'}
+  else $('#prog').innerHTML=`<span class="mut">Acertos: <b style="color:var(--gold)">${R.ok}</b> · erro tira 5 segundos</span>`}
+const mult=()=>R.combo>=9?4:R.combo>=6?3:R.combo>=3?2:1;
+function ask(){lock=false;const q=R.q=R.rush?pick(R.pool)(rnd(0,7)):R.seq[R.i](R.i);$('#qp').innerHTML=q.p;$('#vis').innerHTML=q.v||'';$('#fb').className='fb';$('#fb').innerHTML='';
+  $('#opts').innerHTML=q.kind==='opt'?q.opts.map((o,k)=>`<button class="op" data-o="${k}">${o.h}</button>`).join(''):q.kind==='paint'?'<button class="op go" id="conf">Confirmar ✓</button>':'';hud()}
+function judge(ok,btn){if(lock)return;lock=true;const q=R.q;R.res[R.i]=ok?1:0;
+  if(ok){R.combo++;R.maxC=Math.max(R.maxC,R.combo);const pts=100*mult();R.score+=pts;P.ok++;if(R.rush)R.ok++;award('first');if(R.combo>=5)award('c5');if(R.combo>=10)award('c10');sfx.ok();btn&&btn.classList.add('good');
+    const pop=document.createElement('div');pop.className='pop';pop.textContent='+'+pts;$('#stage').append(pop);setTimeout(()=>pop.remove(),1000);
+    if(!R.rush&&W[R.w].boss){$('#boss').classList.remove('hit');void $('#boss').offsetWidth;$('#boss').classList.add('hit')}}
+  else{R.combo=0;sfx.bad();btn&&btn.classList.add('bad');if(R.rush)R.t-=5;else{R.lives--;R.errs++}
+    if(q.kind==='opt')$$('#opts .op').forEach((b,k)=>{if(q.opts[k].k===q.ans)b.classList.add('good')})}
+  hud();const fb=$('#fb'),last=!R.rush&&(R.lives<=0||R.i+1>=R.tot);
+  fb.className='fb on'+(ok?'':' bad');fb.innerHTML=`<div class="big">${ok?pick(PR)+(mult()>1?' Combo x'+mult()+'!':''):'Quase! Veja o segredo:'}</div><div>${q.ex}</div>`+(R.rush?'':`<div class="row" style="margin-top:12px"><button class="btn" id="bNext">${last?'Ver resultado ▶':ok?'Próxima ▶':'Entendi ▶'}</button></div>`);
+  if(R.rush)setTimeout(()=>{if(R.t>0&&$('#play').classList.contains('on')){R.i++;ask()}},ok?700:2200);
+  else if(ok&&!last)R.auto=setTimeout(next,2600);fb.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
+function next(){clearTimeout(R.auto);if(R.lives<=0)return end(false);R.i++;if(R.i>=R.tot)return end(true);ask()}
+function end(win){const w=W[R.w];let st=0;if(win){st=R.errs===0?3:R.errs===1?2:1;if(st>P.stars[R.w])P.stars[R.w]=st;if(st===3)award('perfect');if(!R.hints)award('nohint');if(w.boss)award('boss')}
+  const bonus=win?st*150:0;R.score+=bonus;P.best[R.w]=Math.max(P.best[R.w],R.score);P.xp+=R.score;checkGlobal();save();
+  const msg=!win?'Não desista! Cada erro ensina um segredo novo. Tente de novo!':st===3?'Lendário! Fase perfeita!':st===2?'Muito bom! Quase perfeito!':'Conseguiu! Treine para pegar 3 estrelas.';
+  const nx=R.w+1<W.length&&unlocked(R.w+1)&&win;
+  $('#resBox').style.setProperty('--w',w.c);
+  $('#resBox').innerHTML=`<h2>${win?(w.boss?'Chefão derrotado!':'Mundo '+(R.w+1)+' completo!'):'Fim de jogo'}</h2>${w.boss&&win?bossSvg(90).replace('<svg','<svg style="transform:rotate(180deg);opacity:.6"'):''}
+  <div class="bigstars">${[1,2,3].map(s=>star(st>=s).replace('class="star"','')).join('')}</div><div class="score">${R.score} pts</div>
+  <p style="font-size:19px;font-weight:800">${msg}</p><p class="mut">Maior combo: ${R.maxC} · Erros: ${R.errs}${bonus?' · Bônus de estrelas: +'+bonus:''} · XP total: ${P.xp}</p>
+  ${R.newA.length?`<p><b>Medalhas novas:</b> ${R.newA.map(id=>ACH.find(a=>a[0]===id)[1]).join(', ')}</p>`:''}
+  <div class="row" style="justify-content:center;margin-top:16px">${nx?`<button class="btn" data-go="${R.w+1}">Próximo mundo ▶</button>`:''}<button class="btn ${nx?'ghost':''}" data-again="${R.w}">Jogar de novo</button><button class="btn ghost" data-home>Mapa</button></div>`;
+  show('result');if(win){sfx.win();burst(st*60)}}
+function board(){const b=[...P.board].sort((a,c)=>c.s-a.s).slice(0,8);return b.length?`<table class="board"><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th></tr></thead><tbody>${b.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.s}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Ninguém jogou o Rush ainda. Desafie alguém da família!</p>'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function endRush(){P.xp+=R.score;if(R.ok>=10)award('r10');if(R.ok>=25)award('r25');checkGlobal();save();$('#rS').textContent=R.score+' pts';$('#rM').textContent=`${R.ok} acertos · maior combo ${R.maxC}. Salve no placar e passe o aparelho!`;$('#rName').value=P.name;$('#rForm').hidden=false;$('#board2').innerHTML=board();show('rushEnd');sfx.win();burst(80)}
+function trophies(){const all=k=>P.stars.every(s=>s>=k),C=[['Bronze','#cd7f32','Todos os mundos com 1 estrela',all(1)],['Prata','#c9d3e0','Todos os mundos com 2 estrelas',all(2)],['Ouro','#ffd23f','Todos os mundos com 3 estrelas',all(3)]];
+  $('#cups').innerHTML=C.map(([n,c,d,on])=>`<div class="cup${on?'':' off'}"><svg viewBox="0 0 64 64"><path d="M16 6h32v14a16 16 0 0 1-32 0z" fill="${c}"/><path d="M16 10H6v6a10 10 0 0 0 10 10M48 10h10v6a10 10 0 0 1-10 10" fill="none" stroke="${c}" stroke-width="4"/><rect x="28" y="36" width="8" height="12" fill="${c}"/><rect x="18" y="48" width="28" height="8" rx="2" fill="${c}"/><rect x="22" y="10" width="5" height="14" rx="2" fill="#fff8"/></svg><b>Troféu ${n}</b><br><span class="mut">${d}</span></div>`).join('');
+  $('#medals').innerHTML=ACH.map(([id,n,d],k)=>{const on=P.ach.includes(id),c=['#ff8a3d','#3ddc84','#ff6fd8','#22e6ff','#ffd23f','#b48cff','#5ab0ff'][k%7];return `<div class="medal${on?'':' off'}"><svg viewBox="0 0 64 64"><path d="M20 2h10l6 20H26zM44 2H34l-6 20h10z" fill="#ff3fa4"/><circle cx="32" cy="40" r="20" fill="${c}" stroke="#fff" stroke-width="3"/><path d="M32 28l3.5 7.5 8 .9-6 5.5 1.7 8L32 46l-7.2 3.9 1.7-8-6-5.5 8-.9z" fill="#fff"/></svg><b>${n}</b><span>${d}</span></div>`}).join('');
+  $('#board1').innerHTML=board();show('tro')}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('button,.sl,.seg,.hit');if(!t)return;
+  if(t.matches('[data-home]'))return home();
+  if(t.matches('.world')){if(t.classList.contains('lock'))return toast('Ganhe 1 estrela no mundo anterior para abrir este!');sfx.tap();return lesson(+t.dataset.w)}
+  if(t.dataset.go)return lesson(+t.dataset.go);if(t.dataset.again)return start(+t.dataset.again);
+  if(!R||lock)return;
+  if(t.matches('.op[data-o]'))return judge(R.q.opts[+t.dataset.o].k===R.q.ans,t);
+  if(t.matches('.sl,.seg')&&R.q.kind==='paint'){t.classList.toggle('on');sfx.tap();return}
+  if(t.id==='conf')return judge($$('#vis .on').length===R.q.ans,t);
+  if(t.matches('.hit')&&R.q.kind==='line'){const k=+t.dataset.k;lock=true;$('#frog').style.transform=`translateX(${t.getAttribute('cx')}px)`;const ok=k===R.q.ans;
+    setTimeout(()=>{t.classList.add(ok?'good':'bad');if(!ok)$(`#vis .hit[data-k="${R.q.ans}"]`).classList.add('good');lock=false;judge(ok,null)},480)}});
+$('#fb').addEventListener('click',e=>{if(e.target.id==='bNext')next()});
+$('#bPlay').onclick=e=>start(+e.target.dataset.w);
+$('#bCont').onclick=()=>{let i=W.findIndex((w,k)=>unlocked(k)&&P.stars[k]===0);if(i<0)i=12;lesson(i)};
+$('#bRush').onclick=startRush;$('#bRush2').onclick=startRush;$('#bTro').onclick=trophies;
+$('#bQuit').onclick=()=>{clearTimeout(R&&R.auto);home()};
+$('#bHint').onclick=()=>{if(lock||!R||R.rush)return;R.hints++;R.score=Math.max(0,R.score-50);hud();const fb=$('#fb');fb.className='fb on info';fb.innerHTML=`<div class="big">Dica</div><div>${W[R.w].boss?'Pense em qual mundo essa pergunta mora e lembre da dica de ouro dele.':W[R.w].tip}</div>`};
+$('#pname').oninput=e=>{P.name=e.target.value.slice(0,14);save()};
+$('#bMute').onclick=()=>{P.mute=!P.mute;save();$('#bMute').textContent='Som: '+(P.mute?'desligado':'ligado')};
+$('#bFree').onclick=()=>{P.free=true;save();toast('Todos os mundos liberados!');home()};
+let rc=0;$('#bReset').onclick=()=>{if(++rc<2)return toast('Toque de novo para apagar tudo');P={name:'',xp:0,stars:Array(13).fill(0),best:Array(13).fill(0),ach:[],ok:0,board:[],mute:false,free:false};save();rc=0;home()};
+$('#rForm').onsubmit=e=>{e.preventDefault();const n=$('#rName').value.trim()||'Jogador';P.board.push({n:n.slice(0,14),s:R.score});save();$('#rForm').hidden=true;$('#board2').innerHTML=board();toast('Placar salvo! Quem bate esse recorde?')};
+$('#hero').innerHTML=`<svg viewBox="0 0 300 260" role="img" aria-label="pizza de pixel com fatias pintadas"><rect x="20" y="216" width="260" height="20" rx="10" fill="#0006"/>${pie(5,8,{s:230}).replace('<svg','<svg x="35" y="0" width="230" height="230"')}<g font-family="Press Start 2P" font-size="20" fill="#ffd23f"><text x="0" y="40">5</text><rect x="0" y="48" width="26" height="4"/><text x="0" y="78">8</text></g></svg>`;
+home();
+}
+</script>
+</body>
+</html>
