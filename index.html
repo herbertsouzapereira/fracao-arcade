@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fração Arcade</title>
-<meta name="claude:search" content="Jogo educativo de frações em estilo fliperama, em português, com 13 mundos que vão do que é uma fração até números mistos, decimais, porcentagem e um chefão final. Cada mundo traz uma aula ilustrada e um minijogo com pizzas, barras, reta numérica e problemas, com pontos, combos, vidas, estrelas, medalhas e troféus. Inclui um modo Rush de 60 segundos com placar para a família competir.">
+<meta name="claude:search" content="Jogo educativo de frações em estilo fliperama, em português, com 13 mundos que vão do que é uma fração até números mistos, decimais, porcentagem e um chefão final. Cada mundo traz uma aula ilustrada e um minijogo com pizzas, barras, reta numérica e problemas, com pontos, combos, vidas, estrelas, medalhas e troféus. Inclui um Modo Desafio de 60 segundos com placar para a família competir.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -173,7 +173,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       </div>
       <div class="row" style="margin-top:16px">
         <button class="btn gold" id="bCont">Jogar ▶</button>
-        <button class="btn ghost" id="bRush">Rush em família</button>
+        <button class="btn ghost" id="bRush">Modo Desafio</button>
         <button class="btn ghost" id="bTro">Troféus</button>
       </div>
     </div>
@@ -230,13 +230,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   <div class="cups" id="cups"></div>
   <h2 class="sec">Medalhas</h2>
   <div class="medals" id="medals"></div>
-  <h2 class="sec">Placar do Rush</h2>
+  <h2 class="sec">Placar do Modo Desafio</h2>
   <div id="board1"></div>
 </section>
 
 <section class="scr" id="rushEnd">
   <div class="res" style="--w:#ff3fa4">
-    <h2>Fim do Rush!</h2>
+    <h2>Fim do desafio!</h2>
     <div class="score" id="rS"></div>
     <p id="rM"></p>
     <form class="row" id="rForm" style="justify-content:center">
@@ -446,7 +446,7 @@ let P={name:'',xp:0,stars:Array(13).fill(0),best:Array(13).fill(0),ach:[],ok:0,b
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)P={...P,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const RANKS=[[0,'Aprendiz de Fatia'],[600,'Cortador Júnior'],[1800,'Saltador da Reta'],[3500,'Caçador de Gêmeas'],[6000,'Duelista das Frações'],[9000,'Engenheiro do MMC'],[13000,'Mago das Frações'],[18000,'Lenda do Fliperama']];
-const ACH=[['first','Primeira fatia','Acertou a primeira questão'],['c5','Combo x5','5 acertos seguidos'],['c10','Combo imparável','10 acertos seguidos'],['perfect','Fase perfeita','3 estrelas em um mundo'],['nohint','Sem ajuda','Venceu um mundo sem dica'],['w3','Explorador','3 mundos vencidos'],['w7','Aventureiro','7 mundos vencidos'],['w12','Viajante das frações','12 mundos vencidos'],['boss','Caça-chefão','Derrotou o Desmancha-Pizza'],['r10','Rush relâmpago','10 acertos em um Rush'],['r25','Mão mais rápida','25 acertos em um Rush'],['q100','Cem acertos','100 respostas certas'],['xp5k','Cérebro turbinado','5000 XP'],['all3','Colecionador','Todas as estrelas']];
+const ACH=[['first','Primeira fatia','Acertou a primeira questão'],['c5','Combo x5','5 acertos seguidos'],['c10','Combo imparável','10 acertos seguidos'],['perfect','Fase perfeita','3 estrelas em um mundo'],['nohint','Sem ajuda','Venceu um mundo sem dica'],['w3','Explorador','3 mundos vencidos'],['w7','Aventureiro','7 mundos vencidos'],['w12','Viajante das frações','12 mundos vencidos'],['boss','Caça-chefão','Derrotou o Desmancha-Pizza'],['r10','Desafio relâmpago','10 acertos em um desafio'],['r25','Mão mais rápida','25 acertos em um desafio'],['q100','Cem acertos','100 respostas certas'],['xp5k','Cérebro turbinado','5000 XP'],['all3','Colecionador','Todas as estrelas']];
 const unlocked=i=>i===0||P.free||P.stars[i-1]>0;
 const PR=['Mandou bem!','Incrível!','Você é fera!','Show de bola!','Cérebro turbinado!','Perfeito!','Que craque!','Arrasou!','Isso aí!','Genial!','Na mosca!','Mestre das fatias!'];
 
@@ -479,7 +479,7 @@ function start(i){const w=W[i],tot=w.boss?12:8;let seq=[];while(seq.length<tot)s
   $('#play').style.setProperty('--w',w.c);$('#stage').className='stage sc'+i;$('#hW').textContent=w.n.toUpperCase();$('#tbar').hidden=true;$('#hH').hidden=false;$('#bHint').hidden=false;
   $('#boss').hidden=!w.boss;if(w.boss){$('#bossSpr').innerHTML=bossSvg(70)}show('play');ask()}
 function startRush(){const pool=W.slice(0,12).filter((w,i)=>unlocked(i)).flatMap(w=>w.gens);
-  R={rush:1,pool,i:0,score:0,combo:0,maxC:0,ok:0,t:60,res:[],newA:[]};$('#play').style.setProperty('--w','#ff3fa4');$('#stage').className='stage sc12';$('#hW').textContent='RUSH 60s';
+  R={rush:1,pool,i:0,score:0,combo:0,maxC:0,ok:0,t:60,res:[],newA:[]};$('#play').style.setProperty('--w','#ff3fa4');$('#stage').className='stage sc12';$('#hW').textContent='DESAFIO 60s';
   $('#tbar').hidden=false;$('#hH').hidden=true;$('#boss').hidden=true;$('#bHint').hidden=true;show('play');ask();
   R.timer=setInterval(()=>{R.t-=.1;$('#tfill').style.width=Math.max(0,R.t/60*100)+'%';if(R.t<=0){clearInterval(R.timer);endRush()}},100)}
 function hud(){$('#hS').textContent=R.score;$('#hC').textContent='x'+mult();if(!R.rush){$('#hH').innerHTML=[0,1,2].map(k=>heart(k<R.lives)).join('');
@@ -510,7 +510,7 @@ function end(win){const w=W[R.w];let st=0;if(win){st=R.errs===0?3:R.errs===1?2:1
   ${R.newA.length?`<p><b>Medalhas novas:</b> ${R.newA.map(id=>ACH.find(a=>a[0]===id)[1]).join(', ')}</p>`:''}
   <div class="row" style="justify-content:center;margin-top:16px">${nx?`<button class="btn" data-go="${R.w+1}">Próximo mundo ▶</button>`:''}<button class="btn ${nx?'ghost':''}" data-again="${R.w}">Jogar de novo</button><button class="btn ghost" data-home>Mapa</button></div>`;
   show('result');if(win){sfx.win();burst(st*60)}}
-function board(){const b=[...P.board].sort((a,c)=>c.s-a.s).slice(0,8);return b.length?`<table class="board"><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th></tr></thead><tbody>${b.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.s}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Ninguém jogou o Rush ainda. Desafie alguém da família!</p>'}
+function board(){const b=[...P.board].sort((a,c)=>c.s-a.s).slice(0,8);return b.length?`<table class="board"><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th></tr></thead><tbody>${b.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.s}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Ninguém jogou o Modo Desafio ainda. Desafie alguém da família!</p>'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function endRush(){P.xp+=R.score;if(R.ok>=10)award('r10');if(R.ok>=25)award('r25');checkGlobal();save();$('#rS').textContent=R.score+' pts';$('#rM').textContent=`${R.ok} acertos · maior combo ${R.maxC}. Salve no placar e passe o aparelho!`;$('#rName').value=P.name;$('#rForm').hidden=false;$('#board2').innerHTML=board();show('rushEnd');sfx.win();burst(80)}
 function trophies(){const all=k=>P.stars.every(s=>s>=k),C=[['Bronze','#cd7f32','Todos os mundos com 1 estrela',all(1)],['Prata','#c9d3e0','Todos os mundos com 2 estrelas',all(2)],['Ouro','#ffd23f','Todos os mundos com 3 estrelas',all(3)]];
