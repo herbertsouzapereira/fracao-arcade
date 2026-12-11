@@ -498,7 +498,7 @@ function judge(ok,btn){if(lock)return;lock=true;const q=R.q;R.res[R.i]=ok?1:0;
   hud();const fb=$('#fb'),last=!R.rush&&(R.lives<=0||R.i+1>=R.tot);
   fb.className='fb on'+(ok?'':' bad');fb.innerHTML=`<div class="big">${ok?pick(PR)+(mult()>1?' Combo x'+mult()+'!':''):'Quase! Veja o segredo:'}</div><div>${q.ex}</div>`+(R.rush?'':`<div class="row" style="margin-top:12px"><button class="btn" id="bNext">${last?'Ver resultado ▶':ok?'Próxima ▶':'Entendi ▶'}</button></div>`);
   if(R.rush)setTimeout(()=>{if(R.t>0&&$('#play').classList.contains('on')){R.i++;ask()}},ok?700:2200);
-  else if(ok&&!last)R.auto=setTimeout(next,2600);fb.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
+  else{const bn=$('#bNext');bn&&bn.focus({preventScroll:true})}fb.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
 function next(){clearTimeout(R.auto);if(R.lives<=0)return end(false);R.i++;if(R.i>=R.tot)return end(true);ask()}
 function end(win){const w=W[R.w];let st=0;if(win){st=R.errs===0?3:R.errs===1?2:1;if(st>P.stars[R.w])P.stars[R.w]=st;if(st===3)award('perfect');if(!R.hints)award('nohint');if(w.boss)award('boss')}
   const bonus=win?st*150:0;R.score+=bonus;P.best[R.w]=Math.max(P.best[R.w],R.score);P.xp+=R.score;checkGlobal();save();
