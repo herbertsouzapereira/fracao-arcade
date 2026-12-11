@@ -482,7 +482,7 @@ function start(i){const w=W[i],tot=w.boss?12:8;let seq=[];while(seq.length<tot)s
 function startRush(){const pool=W.slice(0,12).filter((w,i)=>unlocked(i)).flatMap(w=>w.gens);
   R={rush:1,pool,i:0,score:0,combo:0,maxC:0,ok:0,t:60,res:[],newA:[]};$('#play').style.setProperty('--w','#ff3fa4');$('#stage').className='stage sc12';$('#hW').textContent='DESAFIO 60s';
   $('#tbar').hidden=false;$('#hH').hidden=true;$('#boss').hidden=true;$('#bHint').hidden=true;show('play');ask();
-  R.timer=setInterval(()=>{R.t-=.1;$('#tfill').style.width=Math.max(0,R.t/60*100)+'%';if(R.t<=0){clearInterval(R.timer);endRush()}},100)}
+  R.timer=setInterval(()=>{if(!R.paused)R.t-=.1;$('#tfill').style.width=Math.max(0,R.t/60*100)+'%';if(R.t<=0&&!R.paused){clearInterval(R.timer);endRush()}},100)}
 function hud(){$('#hS').textContent=R.score;$('#hC').textContent='x'+mult();if(!R.rush){$('#hH').innerHTML=[0,1,2].map(k=>heart(k<R.lives)).join('');
   $('#prog').innerHTML=Array.from({length:R.tot},(_,k)=>`<i class="${R.res[k]===1?'d':R.res[k]===0?'x':k===R.i?'c':''}"></i>`).join('');if(W[R.w].boss)$('#hp').style.width=(100-R.res.filter(x=>x===1).length/12*100)+'%'}
   else $('#prog').innerHTML=`<span class="mut">Acertos: <b style="color:var(--gold)">${R.ok}</b> · erro tira 5 segundos</span>`}
@@ -496,10 +496,10 @@ function judge(ok,btn){if(lock)return;lock=true;const q=R.q;R.res[R.i]=ok?1:0;
   else{R.combo=0;sfx.bad();btn&&btn.classList.add('bad');if(R.rush)R.t-=5;else{R.lives--;R.errs++}
     if(q.kind==='opt')$$('#opts .op').forEach((b,k)=>{if(q.opts[k].k===q.ans)b.classList.add('good')})}
   hud();const fb=$('#fb'),last=!R.rush&&(R.lives<=0||R.i+1>=R.tot);
-  fb.className='fb on'+(ok?'':' bad');fb.innerHTML=`<div class="big">${ok?pick(PR)+(mult()>1?' Combo x'+mult()+'!':''):'Quase! Veja o segredo:'}</div><div>${q.ex}</div>`+(R.rush?'':`<div class="row" style="margin-top:12px"><button class="btn" id="bNext">${last?'Ver resultado ▶':ok?'Próxima ▶':'Entendi ▶'}</button></div>`);
-  if(R.rush)setTimeout(()=>{if(R.t>0&&$('#play').classList.contains('on')){R.i++;ask()}},ok?700:2200);
-  else{const bn=$('#bNext');bn&&bn.focus({preventScroll:true})}fb.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
-function next(){clearTimeout(R.auto);if(R.lives<=0)return end(false);R.i++;if(R.i>=R.tot)return end(true);ask()}
+  fb.className='fb on'+(ok?'':' bad');fb.innerHTML=`<div class="big">${ok?pick(PR)+(mult()>1?' Combo x'+mult()+'!':''):'Quase! Veja o segredo:'}</div><div>${q.ex}</div>`+`<div class="row" style="margin-top:12px"><button class="btn" id="bNext">${last?'Ver resultado ▶':ok?'Próxima ▶':'Entendi ▶'}</button>${R.rush?`<span class="mut">Relógio pausado enquanto você lê${R.t<=0?'. O tempo acabou!':''}</span>`:''}</div>`;
+  if(R.rush)R.paused=true;
+  {const bn=$('#bNext');bn&&bn.focus({preventScroll:true})}fb.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
+function next(){clearTimeout(R.auto);if(R.rush){if(R.t<=0){clearInterval(R.timer);return endRush()}R.paused=false;R.i++;return ask()}if(R.lives<=0)return end(false);R.i++;if(R.i>=R.tot)return end(true);ask()}
 function end(win){const w=W[R.w];let st=0;if(win){st=R.errs===0?3:R.errs===1?2:1;if(st>P.stars[R.w])P.stars[R.w]=st;if(st===3)award('perfect');if(!R.hints)award('nohint');if(w.boss)award('boss')}
   const bonus=win?st*150:0;R.score+=bonus;P.best[R.w]=Math.max(P.best[R.w],R.score);P.xp+=R.score;checkGlobal();save();
   const msg=!win?'Não desista! Cada erro ensina um segredo novo. Tente de novo!':st===3?'Lendário! Fase perfeita!':st===2?'Muito bom! Quase perfeito!':'Conseguiu! Treine para pegar 3 estrelas.';
